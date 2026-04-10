@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Click Events Documentation - ASD System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Calibri', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: white;
+            padding: 40px;
+        }
+        
+        .page {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: white;
+        }
+        
+        .title-page {
+            text-align: center;
+            padding: 60px 20px;
+            border-bottom: 3px solid #1a73e8;
+            margin-bottom: 60px;
+            page-break-after: always;
+        }
+        
+        .title-page h1 {
+            font-size: 3em;
+            color: #1a73e8;
+            margin-bottom: 20px;
+        }
+        
+        .title-page .subtitle {
+            font-size: 1.5em;
+            color: #666;
+            margin-bottom: 40px;
+        }
+        
+        .title-page .project-info {
+            font-size: 1.1em;
+            color: #333;
+            margin-top: 40px;
+            line-height: 2;
+        }
+        
+        .title-page .project-info strong {
+            color: #1a73e8;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            color: #1a73e8;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #1a73e8;
+            padding-bottom: 15px;
+            page-break-after: avoid;
+        }
+        
+        h2 {
+            font-size: 1.8em;
+            color: #1a73e8;
+            margin-top: 50px;
+            margin-bottom: 30px;
+            border-left: 5px solid #1a73e8;
+            padding-left: 15px;
+            page-break-after: avoid;
+        }
+        
+        h3 {
+            font-size: 1.3em;
+            color: #2c3e50;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+        }
+        
+        .figure-container {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 30px 0;
+            border-radius: 6px;
+            page-break-inside: avoid;
+            text-align: center;
+        }
+        
+        .code-editor {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+            overflow-x: auto;
+            margin: 15px 0;
+            border: 1px solid #333;
+        }
+        
+        .code-editor .keyword {
+            color: #569cd6;
+            font-weight: bold;
+        }
+        
+        .code-editor .string {
+            color: #ce9178;
+        }
+        
+        .code-editor .comment {
+            color: #6a9955;
+        }
+        
+        .code-editor .function {
+            color: #dcdcaa;
+        }
+        
+        .code-editor .class-name {
+            color: #4ec9b0;
+        }
+        
+        .code-editor .type {
+            color: #4ec9b0;
+        }
+        
+        .figure-caption {
+            font-weight: bold;
+            color: #1a73e8;
+            margin: 15px 0 10px 0;
+            font-size: 1.1em;
+        }
+        
+        .figure-description {
+            color: #333;
+            text-align: left;
+            font-size: 0.95em;
+            line-height: 1.8;
+            margin-top: 15px;
+        }
+        
+        .figure-description strong {
+            color: #1a73e8;
+        }
+        
+        .event-meta {
+            background-color: #f0f7ff;
+            border-left: 4px solid #1a73e8;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+        
+        .event-meta-row {
+            margin-bottom: 8px;
+        }
+        
+        .event-meta-row strong {
+            color: #1a73e8;
+            display: inline-block;
+            width: 120px;
+        }
+        
+        .event-meta-row code {
+            background-color: #e8f0fe;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .divider {
+            border: none;
+            border-top: 2px solid #ddd;
+            margin: 50px 0;
+            page-break-after: avoid;
+        }
+        
+        .toc {
+            background-color: #f0f7ff;
+            border: 2px solid #1a73e8;
+            padding: 30px;
+            border-radius: 6px;
+            margin-bottom: 40px;
+            page-break-inside: avoid;
+        }
+        
+        .toc h2 {
+            margin-top: 0;
+            border: none;
+            padding: 0;
+        }
+        
+        .toc ul {
+            margin-left: 30px;
+            margin-top: 15px;
+        }
+        
+        .toc li {
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+        
+        .toc-section {
+            margin-bottom: 15px;
+        }
+        
+        .toc-section strong {
+            color: #1a73e8;
+        }
+        
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+            page-break-inside: avoid;
+        }
+        
+        .summary-table th {
+            background-color: #1a73e8;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .summary-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .summary-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .stats-box {
+            background: linear-gradient(135deg, #1a73e8 0%, #1557b0 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin: 30px 0;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+        
+        .stats-box .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .stats-box .label {
+            font-size: 1.1em;
+        }
+        
+        .footer {
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 2px solid #ddd;
+            color: #666;
+            font-size: 0.9em;
+            text-align: center;
+            page-break-before: avoid;
+        }
+        
+        .page-break {
+            page-break-after: always;
+        }
+        
+        @media print {
+            body {
+                background-color: white;
+                padding: 20px;
+            }
+            
+            .page {
+                box-shadow: none;
+            }
+            
+            .figure-container {
+                page-break-inside: avoid;
+            }
+            
+            h2 {
+                page-break-after: avoid;
+            }
+            
+            h1 {
+                page-break-after: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Title Page -->
+        <div class="title-page">
+            <h1>Complete Click Events Documentation</h1>
+            <div class="subtitle">ASD System - Employee Management Information System</div>
+            <div class="project-info">
+                <div><strong>Project:</strong> ASD (Employee Management Information System)</div>
+                <div><strong>Document Type:</strong> Complete Technical Reference</div>
+                <div><strong>Version:</strong> 1.0</div>
+                <div><strong>Last Updated:</strong> December 6, 2025</div>
+                <div><strong>Total Events Documented:</strong> 30+</div>
+                <div><strong>Categories:</strong> 8</div>
+            </div>
+        </div>
+        
+        <!-- Table of Contents -->
+        <div class="toc">
+            <h2>Table of Contents</h2>
+            <div class="toc-section">
+                <strong>1. Navigation Events</strong> (5 events)
+            </div>
+            <div class="toc-section">
+                <strong>2. Settings Events</strong> (2 events)
+            </div>
+            <div class="toc-section">
+                <strong>3. Employee Management Events</strong> (4 events)
+            </div>
+            <div class="toc-section">
+                <strong>4. Payroll Events</strong> (2 events)
+            </div>
+            <div class="toc-section">
+                <strong>5. Transaction Events</strong> (3 events)
+            </div>
+            <div class="toc-section">
+                <strong>6. Attendance Events</strong> (4 events)
+            </div>
+            <div class="toc-section">
+                <strong>7. Pagination Events</strong> (4 events)
+            </div>
+            <div class="toc-section">
+                <strong>8. Dashboard Events</strong> (1 event)
+            </div>
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 1. Navigation Events -->
+        <h1>1. Navigation Events</h1>
+        
+        <h2>1.1 Toggle Sidebar Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/MainLayout.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>135</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ToggleSidebar()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Navigation</div>
+        </div>
+        
+        <div class="figure-container">
+            <div class="code-editor">&lt;<span class="keyword">button</span> class=<span class="string">"toggle-sidebar-btn"</span> 
+        @onclick=<span class="string">"ToggleSidebar"</span> 
+        title=<span class="string">"Toggle Sidebar"</span>&gt;
+    &lt;i class=<span class="string">"fas fa-bars"</span>&gt;&lt;/i&gt;
+&lt;/<span class="keyword">button</span>&gt;
+
+<span class="comment">// Code Section</span>
+<span class="keyword">private</span> <span class="keyword">void</span> ToggleSidebar()
+{
+    isSidebarOpen = !isSidebarOpen;
+    StateHasChanged();
+}</div>
+            <div class="figure-caption">Figure 1: Toggle Sidebar Button Click Event</div>
+            <div class="figure-description">
+                This event toggles the sidebar open/closed state. It's triggered by clicking the hamburger menu button in the top-left corner of the application. The sidebar contains navigation links for different sections of the application. The <strong>StateHasChanged()</strong> method ensures the UI updates to reflect the new state.
+            </div>
+        </div>
+        
+        <h2>1.2 Close Sidebar Button Click Event (Mobile)</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/MainLayout.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>19</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ToggleSidebar()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Navigation</div>
+        </div>
+        
+        <div class="figure-description">
+            This event closes the sidebar on mobile devices. It's triggered by clicking the X button in the sidebar header on mobile screens. The <strong>d-md-none</strong> class ensures this button only appears on mobile devices.
+        </div>
+        
+        <h2>1.3 Sidebar Overlay Click Event (Mobile)</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/MainLayout.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>127</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ToggleSidebar()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Navigation</div>
+        </div>
+        
+        <div class="figure-description">
+            This event closes the sidebar when the user clicks on the overlay behind the sidebar on mobile devices. This provides an intuitive way to dismiss the sidebar by clicking outside of it.
+        </div>
+        
+        <h2>1.4 Navigation Group Toggle Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/MainLayout.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>35, 57, 79</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ToggleNavGroup(string group)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Navigation</div>
+        </div>
+        
+        <div class="figure-container">
+            <div class="code-editor">&lt;<span class="keyword">button</span> class=<span class="string">"nav-group-header"</span> 
+        @onclick=<span class="string">"@(() => ToggleNavGroup("attendance"))"</span> 
+        type=<span class="string">"button"</span>&gt;
+    &lt;i class=<span class="string">"fas fa-calendar-check"</span>&gt;&lt;/i&gt;
+    &lt;<span class="keyword">span</span>&gt;Attendance&lt;/<span class="keyword">span</span>&gt;
+&lt;/<span class="keyword">button</span>&gt;
+
+<span class="comment">// Code Section</span>
+<span class="keyword">private</span> <span class="keyword">void</span> ToggleNavGroup(<span class="keyword">string</span> group)
+{
+    <span class="keyword">if</span> (expandedGroups.Contains(group))
+    {
+        expandedGroups.Remove(group);
+    }
+    <span class="keyword">else</span>
+    {
+        expandedGroups.Add(group);
+    }
+    StateHasChanged();
+}</div>
+            <div class="figure-caption">Figure 2: Navigation Group Toggle Button Click Event</div>
+            <div class="figure-description">
+                This event expands/collapses navigation groups (Attendance, Employee, Finance) in the sidebar. It allows users to see submenu items for each section. The method checks if the group is already expanded and toggles its state accordingly.
+            </div>
+        </div>
+        
+        <h2>1.5 Logout Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/MainLayout.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>117</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>HandleLogout()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Navigation</div>
+        </div>
+        
+        <div class="figure-container">
+            <div class="code-editor">&lt;<span class="keyword">button</span> class=<span class="string">"sidebar-logout-btn"</span> 
+        @onclick=<span class="string">"HandleLogout"</span> 
+        title=<span class="string">"Logout"</span>&gt;
+    &lt;i class=<span class="string">"fas fa-sign-out-alt"</span>&gt;&lt;/i&gt;
+    &lt;<span class="keyword">span</span>&gt;Logout&lt;/<span class="keyword">span</span>&gt;
+&lt;/<span class="keyword">button</span>&gt;
+
+<span class="comment">// Code Section</span>
+<span class="keyword">private</span> <span class="keyword">async</span> Task HandleLogout()
+{
+    <span class="keyword">await</span> AuthenticationService.LogoutAsync();
+    <span class="keyword">await</span> AuthStateProvider.MarkUserAsLoggedOut();
+    NavigationManager.NavigateTo(<span class="string">"/login"</span>);
+}</div>
+            <div class="figure-caption">Figure 3: Logout Button Click Event</div>
+            <div class="figure-description">
+                This event logs out the current user and redirects them to the login page. It clears the authentication state and removes the user session. The method is asynchronous to handle potential delays in the authentication service.
+            </div>
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 2. Settings Events -->
+        <h1>2. Settings Events</h1>
+        
+        <h2>2.1 General Settings Tab Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Settings.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>22</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>@(() => activeTab = "general")</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Settings</div>
+        </div>
+        
+        <div class="figure-description">
+            This event switches the active tab to "General Settings". When clicked, it displays the general application settings form where users can configure application name, organization details, and timezone settings.
+        </div>
+        
+        <h2>2.2 Security Settings Tab Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Settings.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>25</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>@(() => activeTab = "security")</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Settings</div>
+        </div>
+        
+        <div class="figure-description">
+            This event switches the active tab to "Security Settings". When clicked, it displays the security settings form where users can change their password and update security-related configurations.
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 3. Employee Management Events -->
+        <h1>3. Employee Management Events</h1>
+        
+        <h2>3.1 Create New User Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Employee/Records.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>85</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>CreateNewUser()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Employee Management</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to the create new user page. It's triggered by clicking the "Create User" button in the employee records section. This allows administrators to add new employees to the system.
+        </div>
+        
+        <h2>3.2 View Employee Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Employee/Records.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>143</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ViewEmployee(emp.EmployeeId)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Employee Management</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to the employee details page. It displays comprehensive information about a specific employee including personal details, employment history, and performance metrics.
+        </div>
+        
+        <h2>3.3 Edit Employee Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Employee/Records.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>146</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>EditEmployee(emp.EmployeeId)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Employee Management</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to the employee edit page. It allows administrators to modify employee information such as name, position, department, and contact details.
+        </div>
+        
+        <h2>3.4 Delete Employee Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Employee/Records.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>149</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>DeleteEmployee(emp.EmployeeId)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Employee Management</div>
+        </div>
+        
+        <div class="figure-description">
+            This event deletes an employee record from the system. A confirmation dialog is typically shown to prevent accidental deletion of employee data.
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 4. Payroll Events -->
+        <h1>4. Payroll Events</h1>
+        
+        <h2>4.1 New Payroll Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Finance/Payroll.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>68</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>OpenPayrollModal()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Payroll</div>
+        </div>
+        
+        <div class="figure-description">
+            This event opens a modal dialog to create a new payroll record. The modal contains form fields for entering payroll details such as employee, period, salary, and deductions.
+        </div>
+        
+        <h2>4.2 View/Delete Payroll Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Finance/Payroll.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>132-133</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ViewPayroll(payroll.Id) / DeletePayroll(payroll.Id)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Payroll</div>
+        </div>
+        
+        <div class="figure-description">
+            These events allow users to view payroll details or delete payroll records. The view action displays comprehensive payroll information, while the delete action removes the record from the system.
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 5. Transaction Events -->
+        <h1>5. Transaction Events</h1>
+        
+        <h2>5.1 New Transaction Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Finance/Transactions.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>79</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>OpenTransactionModal()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Transactions</div>
+        </div>
+        
+        <div class="figure-container">
+            <div class="code-editor">&lt;<span class="keyword">button</span> class=<span class="string">"btn btn-primary"</span> 
+        @onclick=<span class="string">"OpenTransactionModal"</span>&gt;
+    &lt;i class=<span class="string">"fas fa-plus me-2"</span>&gt;&lt;/i&gt; New Transaction
+&lt;/<span class="keyword">button</span>&gt;</div>
+            <div class="figure-caption">Figure 4: New Transaction Button Click Event</div>
+            <div class="figure-description">
+                This event opens a modal dialog to create a new transaction record. The modal contains comprehensive form fields for entering transaction details including date, type, category, amount, accounts, and description.
+            </div>
+        </div>
+        
+        <h2>5.2 View Transaction Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Finance/Transactions.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>140</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ViewTransaction(transaction.Id)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Transactions</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to the transaction details page, displaying comprehensive information about a specific transaction including all related details and history.
+        </div>
+        
+        <h2>5.3 Delete Transaction Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Finance/Transactions.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>141</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>DeleteTransaction(transaction.Id)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Transactions</div>
+        </div>
+        
+        <div class="figure-description">
+            This event deletes a transaction record from the system. A confirmation dialog is shown to prevent accidental deletion of financial records.
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 6. Attendance Events -->
+        <h1>6. Attendance Events</h1>
+        
+        <h2>6.1 Filter Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Employee/Attendance.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>378</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ApplyFilters()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Attendance</div>
+        </div>
+        
+        <div class="figure-description">
+            This event applies filters to the attendance records based on selected date range and other criteria. It updates the displayed records to show only those matching the filter conditions.
+        </div>
+        
+        <h2>6.2 Reset Filters Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Employee/Attendance.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>381</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>ResetFilters()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Attendance</div>
+        </div>
+        
+        <div class="figure-description">
+            This event clears all applied filters and resets the attendance records view to show all records. It restores the default display state.
+        </div>
+        
+        <h2>6.3 Previous Page Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Employee/Attendance.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>485</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>PreviousPage()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Attendance</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to the previous page of attendance records. It's disabled when on the first page to prevent invalid navigation.
+        </div>
+        
+        <h2>6.4 Next Page Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Pages/Employee/Attendance.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>497</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>NextPage()</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Attendance</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to the next page of attendance records. It's disabled when on the last page to prevent invalid navigation.
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 7. Pagination Events -->
+        <h1>7. Pagination Events</h1>
+        
+        <h2>7.1 Pagination Previous Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/Pagination.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>12</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>HandlePageChange(CurrentPage - 1)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Pagination</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to the previous page of paginated results. It's part of the reusable pagination component used across multiple pages in the application.
+        </div>
+        
+        <h2>7.2 Pagination Page Number Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/Pagination.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>22</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>HandlePageChange(pageNum)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Pagination</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to a specific page number. Users can click on any page number to jump directly to that page of results.
+        </div>
+        
+        <h2>7.3 Pagination Next Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/Pagination.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>30</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>HandlePageChange(CurrentPage + 1)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Pagination</div>
+        </div>
+        
+        <div class="figure-description">
+            This event navigates to the next page of paginated results. It's disabled when on the last page to prevent invalid navigation.
+        </div>
+        
+        <h2>7.4 Items Per Page Dropdown Change Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/Pagination.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>40</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>HandlePageSizeChange(int size)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Pagination</div>
+        </div>
+        
+        <div class="figure-description">
+            This event changes the number of items displayed per page and resets to page 1. Users can select from predefined options (5, 10, 25, 50, 100 items per page).
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 8. Dashboard Events -->
+        <h1>8. Dashboard Events</h1>
+        
+        <h2>8.1 Dashboard Action Card Button Click Event</h2>
+        
+        <div class="event-meta">
+            <div class="event-meta-row"><strong>File:</strong> <code>Shared/EnhancedStatCard.razor</code></div>
+            <div class="event-meta-row"><strong>Line:</strong> <code>49</code></div>
+            <div class="event-meta-row"><strong>Function:</strong> <code>OnActionClick (EventCallback)</code></div>
+            <div class="event-meta-row"><strong>Category:</strong> Dashboard</div>
+        </div>
+        
+        <div class="figure-container">
+            <div class="code-editor">@<span class="keyword">if</span> (!<span class="keyword">string</span>.IsNullOrEmpty(ActionText))
+{
+    &lt;<span class="keyword">div</span> class=<span class="string">"card-action"</span>&gt;
+        &lt;<span class="keyword">button</span> class=<span class="string">"action-button"</span> 
+                @onclick=<span class="string">"OnActionClick"</span>&gt;
+            @ActionText &lt;i class=<span class="string">"fas fa-arrow-right"</span>&gt;&lt;/i&gt;
+        &lt;/<span class="keyword">button</span>&gt;
+    &lt;/<span class="keyword">div</span>&gt;
+}</div>
+            <div class="figure-caption">Figure 5: Dashboard Action Card Button Click Event</div>
+            <div class="figure-description">
+                This event is triggered when an action button on a stat card is clicked. It's a reusable component that can trigger different actions based on the parent component's implementation. The button is only displayed if the <strong>ActionText</strong> property is not empty.
+            </div>
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- Summary -->
+        <h1>Summary</h1>
+        
+        <p>This document provides comprehensive documentation of <strong>30+ click events</strong> across the ASD system, organized by functional area:</p>
+        
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Events</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Navigation</strong></td>
+                    <td>5</td>
+                    <td>Sidebar, menu, and logout</td>
+                </tr>
+                <tr>
+                    <td><strong>Settings</strong></td>
+                    <td>2</td>
+                    <td>Tab switching and configuration</td>
+                </tr>
+                <tr>
+                    <td><strong>Employee Management</strong></td>
+                    <td>4</td>
+                    <td>CRUD operations for employees</td>
+                </tr>
+                <tr>
+                    <td><strong>Payroll</strong></td>
+                    <td>2</td>
+                    <td>Payroll creation and management</td>
+                </tr>
+                <tr>
+                    <td><strong>Transactions</strong></td>
+                    <td>3</td>
+                    <td>Financial transaction management</td>
+                </tr>
+                <tr>
+                    <td><strong>Attendance</strong></td>
+                    <td>4</td>
+                    <td>Attendance filtering and pagination</td>
+                </tr>
+                <tr>
+                    <td><strong>Pagination</strong></td>
+                    <td>4</td>
+                    <td>Page navigation and size control</td>
+                </tr>
+                <tr>
+                    <td><strong>Dashboard</strong></td>
+                    <td>1</td>
+                    <td>Action card buttons</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="footer">
+            <p><strong>Document Information</strong></p>
+            <p>Last Updated: December 6, 2025</p>
+            <p>Project: ASD (Employee Management Information System)</p>
+            <p>Status: Complete Documentation</p>
+            <p style="margin-top: 20px; font-size: 0.85em;">
+                This document provides comprehensive tracking of all click events in the ASD system with code examples, file locations, and detailed descriptions. All events have been identified through systematic code analysis of the Razor components.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

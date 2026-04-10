@@ -1,0 +1,221 @@
+@page "/finance/transactions/new"
+@layout Shared.MainLayout
+@inject NavigationManager NavigationManager
+@inject ASD.Services.TransactionService TransactionService
+@inject ASD.Services.SyncService SyncService
+@using ASD.Models
+
+<PageTitle>New Transaction</PageTitle>
+
+<div class="page-header">
+    <h1>Create New Transaction</h1>
+    <p class="text-muted">Record a new financial transaction</p>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" @onclick="@(() => errorMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Transaction Details</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Transaction Date</label>
+                    <input type="date" class="form-control" @bind="transactionDate">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Transaction Type</label>
+                    <select class="form-select" @bind="transactionType">
+                        <option value="Income">Income</option>
+                        <option value="Expense">Expense</option>
+                        <option value="Transfer">Transfer</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    <select class="form-select" @bind="category">
+                        <option value="Payroll">Payroll</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Equipment">Equipment</option>
+                        <option value="Supplies">Supplies</option>
+                        <option value="Maintenance">Maintenance</option>
+                        <option value="Travel">Travel</option>
+                        <option value="Training">Training</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Amount</label>
+                    <input type="number" class="form-control" @bind="amount" placeholder="0.00" step="0.01">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">From Account</label>
+                    <select class="form-select" @bind="fromAccount">
+                        <option value="Main Account">Main Account</option>
+                        <option value="Petty Cash">Petty Cash</option>
+                        <option value="Savings Account">Savings Account</option>
+                        <option value="Operating Account">Operating Account</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">To Account</label>
+                    <select class="form-select" @bind="toAccount">
+                        <option value="Main Account">Main Account</option>
+                        <option value="Petty Cash">Petty Cash</option>
+                        <option value="Savings Account">Savings Account</option>
+                        <option value="Operating Account">Operating Account</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Reference Number</label>
+                    <input type="text" class="form-control" @bind="referenceNumber" placeholder="e.g., CHK-001, INV-001">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Status</label>
+                    <select class="form-select" @bind="status">
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" @bind="description" rows="3" placeholder="Transaction description..."></textarea>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" @onclick="SaveTransaction">
+                <i class="fas fa-save me-2"></i> Save Transaction
+            </button>
+            <button class="btn btn-secondary" @onclick="@(() => NavigationManager.NavigateTo("/finance/transactions"))">
+                <i class="fas fa-arrow-left me-2"></i> Back
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private DateTime transactionDate = DateTime.Now;
+    private string transactionType = "Expense";
+    private string category = "Payroll";
+    private decimal amount = 0;
+    private string fromAccount = "Main Account";
+    private string toAccount = "Main Account";
+    private string referenceNumber = "";
+    private string status = "Pending";
+    private string description = "";
+    private string successMessage = "";
+    private string errorMessage = "";
+
+    private async Task SaveTransaction()
+    {
+        if (amount <= 0)
+        {
+            errorMessage = "Amount must be greater than 0";
+            return;
+        }
+
+        if (string.IsNullOrEmpty(referenceNumber))
+        {
+            errorMessage = "Reference number is required";
+            return;
+        }
+
+        try
+        {
+            Console.WriteLine($"[NEW_TRANSACTION] Saving transaction: {referenceNumber}");
+            
+            // Create transaction record
+            var transaction = new ASD.Models.Transaction
+            {
+                TransactionDate = transactionDate,
+                TransactionType = transactionType,
+                Category = category,
+                Amount = amount,
+                FromAccount = fromAccount,
+                ToAccount = toAccount,
+                ReferenceNumber = referenceNumber,
+                Status = status,
+                Description = description,
+                CreatedDate = DateTime.Now
+            };
+
+            // Save to database
+            var result = await TransactionService.CreateTransactionAsync(transaction);
+
+            if (result == null)
+            {
+                errorMessage = "Failed to save transaction";
+                return;
+            }
+
+            successMessage = $"Transaction of ₱{amount:F2} ({transactionType}) recorded successfully!";
+            
+            // Notify sync service
+            SyncService.NotifyEmployeesUpdated();
+            
+            // Reset form
+            transactionDate = DateTime.Now;
+            transactionType = "Expense";
+            category = "Payroll";
+            amount = 0;
+            fromAccount = "Main Account";
+            toAccount = "Main Account";
+            referenceNumber = "";
+            status = "Pending";
+            description = "";
+
+            // Redirect after 2 seconds
+            await Task.Delay(2000);
+            NavigationManager.NavigateTo("/finance/transactions");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error saving transaction: {ex.Message}";
+            Console.WriteLine($"[NEW_TRANSACTION] Error: {ex}");
+        }
+    }
+}

@@ -1,0 +1,15 @@
+@page "/employee/add-department"
+@layout Shared.MainLayout
+@inject NavigationManager NavigationManager
+@inject ASD.Services.DepartmentService DepartmentService
+@inject ASD.Services.SyncService SyncService
+
+<PageTitle>Add Department</PageTitle>
+
+<!-- Redirect to departments page -->
+@code {
+    protected override void OnInitialized()
+    {
+        NavigationManager.NavigateTo("/employee/departments");
+    }
+}

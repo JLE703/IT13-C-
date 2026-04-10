@@ -1,0 +1,414 @@
+@page "/cashier/dashboard"
+@using ASD.Services
+@using ASD.Models
+@inject CashierService CashierService
+@inject CashierTransactionService TransactionService
+@inject CashierReconciliationService ReconciliationService
+@inject SyncService SyncService
+@inject NavigationManager NavigationManager
+
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        color: #fff;
+        font-size: 2rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .page-header p {
+        color: #adb5bd;
+        font-size: 0.95rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background-color: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .stat-card h6 {
+        color: #adb5bd;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+
+    .stat-value {
+        color: #fff;
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-change {
+        font-size: 0.85rem;
+        color: #adb5bd;
+    }
+
+    .stat-change.positive {
+        color: #198754;
+    }
+
+    .stat-change.negative {
+        color: #dc3545;
+    }
+
+    .card {
+        background-color: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        margin-bottom: 2rem;
+    }
+
+    .card-header {
+        background-color: #222;
+        border-bottom: 1px solid #333;
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .card-header h5 {
+        color: #fff;
+        margin: 0;
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .table {
+        color: #fff;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        background-color: #222;
+        border-bottom: 2px solid #444;
+        color: #adb5bd;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        padding: 1rem;
+    }
+
+    .table tbody td {
+        border-bottom: 1px solid #333;
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background-color: #222;
+    }
+
+    .btn {
+        border-radius: 6px;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+        border: none;
+    }
+
+    .btn-primary {
+        background-color: #0d6efd;
+        color: #fff;
+    }
+
+    .btn-primary:hover {
+        background-color: #0b5ed7;
+    }
+
+    .btn-sm {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.85rem;
+    }
+
+    .badge {
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .badge-success {
+        background-color: #198754;
+        color: #fff;
+    }
+
+    .badge-warning {
+        background-color: #ffc107;
+        color: #000;
+    }
+
+    .badge-danger {
+        background-color: #dc3545;
+        color: #fff;
+    }
+
+    .spinner-border {
+        color: #0d6efd;
+    }
+
+    .alert {
+        border-radius: 6px;
+        border: none;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .alert-info {
+        background-color: #0d3b66;
+        color: #cfe2ff;
+    }
+
+    .d-flex {
+        display: flex;
+    }
+
+    .justify-content-between {
+        justify-content: space-between;
+    }
+
+    .align-items-center {
+        align-items: center;
+    }
+
+    .gap-2 {
+        gap: 0.5rem;
+    }
+
+    .me-2 {
+        margin-right: 0.5rem;
+    }
+
+    .mt-3 {
+        margin-top: 1rem;
+    }
+
+    .py-5 {
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .text-muted {
+        color: #adb5bd;
+    }
+</style>
+
+<div class="page-header">
+    <h1>Cashier Dashboard</h1>
+    <p class="text-muted">Manage cashier operations and transactions</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h6><i class="fas fa-users me-2"></i> Total Cashiers</h6>
+        <div class="stat-value">@totalCashiers</div>
+        <div class="stat-change">@activeCashiers active</div>
+    </div>
+
+    <div class="stat-card">
+        <h6><i class="fas fa-exchange-alt me-2"></i> Today's Transactions</h6>
+        <div class="stat-value">@todayTransactions</div>
+        <div class="stat-change">Total: ₱@todayAmount.ToString("F2")</div>
+    </div>
+
+    <div class="stat-card">
+        <h6><i class="fas fa-check-circle me-2"></i> Balanced Reconciliations</h6>
+        <div class="stat-value">@balancedReconciliations</div>
+        <div class="stat-change">@totalReconciliations total</div>
+    </div>
+
+    <div class="stat-card">
+        <h6><i class="fas fa-exclamation-triangle me-2"></i> Discrepancies</h6>
+        <div class="stat-value">@discrepancyReconciliations</div>
+        <div class="stat-change">Needs attention</div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 style="color: #fff; margin: 0;">Quick Actions</h3>
+</div>
+
+<div class="stats-grid" style="margin-bottom: 2rem;">
+    <button class="btn btn-primary" @onclick="@(() => NavigationManager.NavigateTo("/cashier/staff"))" style="padding: 1rem; text-align: left;">
+        <i class="fas fa-users me-2"></i> Manage Cashiers
+    </button>
+    <button class="btn btn-primary" @onclick="@(() => NavigationManager.NavigateTo("/cashier/transactions"))" style="padding: 1rem; text-align: left;">
+        <i class="fas fa-exchange-alt me-2"></i> View Transactions
+    </button>
+    <button class="btn btn-primary" @onclick="@(() => NavigationManager.NavigateTo("/cashier/reconciliation"))" style="padding: 1rem; text-align: left;">
+        <i class="fas fa-balance-scale me-2"></i> Reconciliation
+    </button>
+    <button class="btn btn-primary" @onclick="@(() => NavigationManager.NavigateTo("/cashier/reports"))" style="padding: 1rem; text-align: left;">
+        <i class="fas fa-file-alt me-2"></i> Reports
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Recent Transactions</h5>
+    </div>
+    <div class="card-body">
+        @if (isLoading)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">Loading transactions...</p>
+            </div>
+        }
+        else if (recentTransactions.Count == 0)
+        {
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle me-2"></i> No transactions recorded yet.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Cashier</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Reference</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var transaction in recentTransactions.Take(10))
+                        {
+                            <tr>
+                                <td>@transaction.TransactionDate.ToString("MMM dd, yyyy HH:mm")</td>
+                                <td>@transaction.CashierName</td>
+                                <td>
+                                    @if (transaction.TransactionType == "Cash In" || transaction.TransactionType == "Sale")
+                                    {
+                                        <span class="badge badge-success">
+                                            <i class="fas fa-arrow-down me-1"></i> @transaction.TransactionType
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger">
+                                            <i class="fas fa-arrow-up me-1"></i> @transaction.TransactionType
+                                        </span>
+                                    }
+                                </td>
+                                <td>@transaction.Category</td>
+                                <td><strong>₱@transaction.Amount.ToString("F2")</strong></td>
+                                <td>@transaction.ReferenceNumber</td>
+                                <td>
+                                    @if (transaction.Status == "Completed")
+                                    {
+                                        <span class="badge badge-success">Completed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">@transaction.Status</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<Cashier> cashiers = new();
+    private List<CashierTransaction> recentTransactions = new();
+    private bool isLoading = true;
+    private int totalCashiers = 0;
+    private int activeCashiers = 0;
+    private int todayTransactions = 0;
+    private decimal todayAmount = 0;
+    private int totalReconciliations = 0;
+    private int balancedReconciliations = 0;
+    private int discrepancyReconciliations = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SyncService.OnEmployeesUpdated += OnDataUpdated;
+        await LoadDashboardData();
+    }
+
+    private async void OnDataUpdated(object? sender, EventArgs e)
+    {
+        Console.WriteLine("[CASHIER_DASHBOARD] Data updated - refreshing dashboard");
+        await LoadDashboardData();
+    }
+
+    public void Dispose()
+    {
+        SyncService.OnEmployeesUpdated -= OnDataUpdated;
+    }
+
+    private async Task LoadDashboardData()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine("[CASHIER_DASHBOARD] Loading dashboard data...");
+
+            // Load cashiers
+            cashiers = await CashierService.GetAllCashiersAsync();
+            totalCashiers = cashiers.Count;
+            activeCashiers = cashiers.Count(c => c.Status == "Active");
+
+            // Load transactions
+            recentTransactions = await TransactionService.GetAllTransactionsAsync();
+            var today = DateTime.Now.Date;
+            var todayTxns = recentTransactions.Where(t => t.TransactionDate.Date == today).ToList();
+            todayTransactions = todayTxns.Count;
+            todayAmount = todayTxns.Sum(t => t.Amount);
+
+            // Load reconciliations
+            var reconciliations = await ReconciliationService.GetAllReconciliationsAsync();
+            totalReconciliations = reconciliations.Count;
+            balancedReconciliations = reconciliations.Count(r => r.Status == "Balanced");
+            discrepancyReconciliations = reconciliations.Count(r => r.Status == "Discrepancy");
+
+            Console.WriteLine($"[CASHIER_DASHBOARD] Loaded - Cashiers: {totalCashiers}, Transactions: {todayTransactions}, Reconciliations: {totalReconciliations}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CASHIER_DASHBOARD] Error loading dashboard: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+}

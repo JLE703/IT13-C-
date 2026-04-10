@@ -1,0 +1,362 @@
+@page "/register"
+@layout EmptyLayout
+@using System.ComponentModel.DataAnnotations
+@using ASD.Services
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject IAuthenticationService AuthenticationService
+@inject CustomAuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Register - EMIS</PageTitle>
+
+<link href="css/login.css" rel="stylesheet" />
+
+<div class="login-container">
+    <div class="login-wrapper">
+        <div class="login-card">
+            <!-- Header -->
+            <div class="login-header">
+                <div class="logo-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <h1 class="login-title">EMIS</h1>
+                <p class="login-subtitle">Create Your Account</p>
+            </div>
+
+            <!-- Alert Messages -->
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-error">
+                    <div class="alert-icon">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <div>@errorMessage</div>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="alert alert-success">
+                    <div class="alert-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div>@successMessage</div>
+                </div>
+            }
+
+            <!-- Registration Form -->
+            <EditForm Model="@registerModel" OnValidSubmit="@HandleRegister">
+                <DataAnnotationsValidator />
+
+                <!-- First Name Field -->
+                <div class="form-group">
+                    <label class="form-label">First Name</label>
+                    <div class="form-input-wrapper">
+                        <InputText 
+                            class="form-input"
+                            @bind-Value="registerModel.FirstName"
+                            placeholder="Enter your first name"
+                            autocomplete="given-name" />
+                    </div>
+                    <ValidationMessage For="@(() => registerModel.FirstName)" class="error-message">
+                        <i class="fas fa-info-circle"></i>
+                    </ValidationMessage>
+                </div>
+
+                <!-- Last Name Field -->
+                <div class="form-group">
+                    <label class="form-label">Last Name</label>
+                    <div class="form-input-wrapper">
+                        <InputText 
+                            class="form-input"
+                            @bind-Value="registerModel.LastName"
+                            placeholder="Enter your last name"
+                            autocomplete="family-name" />
+                    </div>
+                    <ValidationMessage For="@(() => registerModel.LastName)" class="error-message">
+                        <i class="fas fa-info-circle"></i>
+                    </ValidationMessage>
+                </div>
+
+                <!-- Email Field -->
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <div class="form-input-wrapper">
+                        <InputText 
+                            class="form-input"
+                            @bind-Value="registerModel.Email"
+                            placeholder="Enter your email"
+                            type="email"
+                            autocomplete="email" />
+                    </div>
+                    <ValidationMessage For="@(() => registerModel.Email)" class="error-message">
+                        <i class="fas fa-info-circle"></i>
+                    </ValidationMessage>
+                </div>
+
+                <!-- Password Field -->
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <div class="form-input-wrapper">
+                        <input 
+                            class="form-input"
+                            value="@registerModel.Password"
+                            @oninput="CheckPasswordStrength"
+                            placeholder="Enter your password"
+                            type="@(showPassword ? "text" : "password")"
+                            autocomplete="new-password" />
+                        <button 
+                            type="button"
+                            class="password-toggle-btn"
+                            @onclick="@(() => showPassword = !showPassword)"
+                            title="@(showPassword ? "Hide" : "Show") password">
+                            <i class="fas fa-@(showPassword ? "eye-slash" : "eye")"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Password Strength Indicator -->
+                    @if (!string.IsNullOrEmpty(registerModel.Password))
+                    {
+                        <div class="password-strength-container" style="margin-top: 0.5rem;">
+                            <div class="password-strength-bar">
+                                <div class="password-strength-fill password-strength-@passwordStrength.ToLower()" 
+                                     style="width: @(GetPasswordStrengthPercentage())%;"></div>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.25rem;">
+                                <span class="password-strength-text password-strength-@passwordStrength.ToLower()">
+                                    @passwordStrength
+                                </span>
+                                <span style="font-size: 0.75rem; color: #a0a9c9;">@GetPasswordStrengthPercentage()%</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Password Requirements Checklist -->
+                        <div class="password-requirements" style="margin-top: 0.75rem; font-size: 0.8rem;">
+                            <div class="requirement-item @(HasMinLength() ? "valid" : "")">
+                                <i class="fas fa-@(HasMinLength() ? "check-circle" : "times-circle")"></i>
+                                At least 8 characters
+                            </div>
+                            <div class="requirement-item @(HasUppercase() ? "valid" : "")">
+                                <i class="fas fa-@(HasUppercase() ? "check-circle" : "times-circle")"></i>
+                                One uppercase letter
+                            </div>
+                            <div class="requirement-item @(HasLowercase() ? "valid" : "")">
+                                <i class="fas fa-@(HasLowercase() ? "check-circle" : "times-circle")"></i>
+                                One lowercase letter
+                            </div>
+                            <div class="requirement-item @(HasNumber() ? "valid" : "")">
+                                <i class="fas fa-@(HasNumber() ? "check-circle" : "times-circle")"></i>
+                                One number
+                            </div>
+                            <div class="requirement-item @(HasSpecialChar() ? "valid" : "")">
+                                <i class="fas fa-@(HasSpecialChar() ? "check-circle" : "times-circle")"></i>
+                                One special character (!@@@@#$%^&*)
+                            </div>
+                        </div>
+                    }
+                    
+                    <ValidationMessage For="@(() => registerModel.Password)" class="error-message">
+                        <i class="fas fa-info-circle"></i>
+                    </ValidationMessage>
+                </div>
+
+                <!-- Confirm Password Field -->
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <div class="form-input-wrapper">
+                        <InputText 
+                            class="form-input"
+                            @bind-Value="registerModel.ConfirmPassword"
+                            placeholder="Confirm your password"
+                            type="@(showConfirmPassword ? "text" : "password")"
+                            autocomplete="new-password" />
+                        <button 
+                            type="button"
+                            class="password-toggle-btn"
+                            @onclick="@(() => showConfirmPassword = !showConfirmPassword)"
+                            title="@(showConfirmPassword ? "Hide" : "Show") password">
+                            <i class="fas fa-@(showConfirmPassword ? "eye-slash" : "eye")"></i>
+                        </button>
+                    </div>
+                    <ValidationMessage For="@(() => registerModel.ConfirmPassword)" class="error-message">
+                        <i class="fas fa-info-circle"></i>
+                    </ValidationMessage>
+                </div>
+
+                <!-- Register Button -->
+                <button 
+                    type="submit"
+                    class="login-button"
+                    disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span class="loading-spinner"></span>
+                        <span style="margin-left: 0.5rem;">Creating Account...</span>
+                    }
+                    else
+                    {
+                        <span>Create Account</span>
+                    }
+                </button>
+            </EditForm>
+
+            <!-- Divider -->
+            <div class="divider">
+                <div class="divider-line"></div>
+                <span class="divider-text">Already have an account?</span>
+                <div class="divider-line"></div>
+            </div>
+
+            <!-- Sign In Link -->
+            <div class="signup-link">
+                Have an account? <a href="/login">Sign in here</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private RegisterModel registerModel = new();
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+    private bool isLoading = false;
+    private bool showPassword = false;
+    private bool showConfirmPassword = false;
+    private string passwordStrength = "Weak";
+    private int passwordScore = 0;
+
+    private void CheckPasswordStrength(ChangeEventArgs e)
+    {
+        var password = e.Value?.ToString() ?? "";
+        registerModel.Password = password;
+        
+        if (string.IsNullOrEmpty(password))
+        {
+            passwordStrength = "Weak";
+            passwordScore = 0;
+            return;
+        }
+        
+        passwordScore = 0;
+        
+        // Length check
+        if (password.Length >= 8) passwordScore += 20;
+        if (password.Length >= 12) passwordScore += 10;
+        
+        // Character variety checks
+        if (HasUppercase()) passwordScore += 20;
+        if (HasLowercase()) passwordScore += 20;
+        if (HasNumber()) passwordScore += 15;
+        if (HasSpecialChar()) passwordScore += 15;
+        
+        // Determine strength
+        if (passwordScore >= 90)
+            passwordStrength = "Very Strong";
+        else if (passwordScore >= 70)
+            passwordStrength = "Strong";
+        else if (passwordScore >= 50)
+            passwordStrength = "Medium";
+        else if (passwordScore >= 30)
+            passwordStrength = "Weak";
+        else
+            passwordStrength = "Very Weak";
+        
+        StateHasChanged();
+    }
+    
+    private int GetPasswordStrengthPercentage() => passwordScore;
+    
+    private bool HasMinLength() => !string.IsNullOrEmpty(registerModel.Password) && registerModel.Password.Length >= 8;
+    private bool HasUppercase() => !string.IsNullOrEmpty(registerModel.Password) && registerModel.Password.Any(char.IsUpper);
+    private bool HasLowercase() => !string.IsNullOrEmpty(registerModel.Password) && registerModel.Password.Any(char.IsLower);
+    private bool HasNumber() => !string.IsNullOrEmpty(registerModel.Password) && registerModel.Password.Any(char.IsDigit);
+    private bool HasSpecialChar() => !string.IsNullOrEmpty(registerModel.Password) && registerModel.Password.Any(c => "!@#$%^&*()_+-=[]{}|;:',.<>?/~`".Contains(c));
+    
+    // Custom validation attribute
+    public class StrongPasswordAttribute : ValidationAttribute
+    {
+        protected override ValidationResult IsValid(object value, ValidationContext validationContext)
+        {
+            var password = value as string;
+            
+            if (string.IsNullOrEmpty(password))
+                return new ValidationResult("Password is required");
+            
+            if (password.Length < 8)
+                return new ValidationResult("Password must be at least 8 characters long");
+            
+            if (!password.Any(char.IsUpper))
+                return new ValidationResult("Password must contain at least one uppercase letter");
+            
+            if (!password.Any(char.IsLower))
+                return new ValidationResult("Password must contain at least one lowercase letter");
+            
+            if (!password.Any(char.IsDigit))
+                return new ValidationResult("Password must contain at least one number");
+            
+            if (!password.Any(c => "!@#$%^&*()_+-=[]{}|;:',.<>?/~`".Contains(c)))
+                return new ValidationResult("Password must contain at least one special character");
+            
+            return ValidationResult.Success;
+        }
+    }
+
+    public class RegisterModel
+    {
+        [Required(ErrorMessage = "First name is required")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "First name must be between 2 and 50 characters")]
+        public string FirstName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Last name is required")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "Last name must be between 2 and 50 characters")]
+        public string LastName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required")]
+        [StrongPassword(ErrorMessage = "Password must be at least 8 characters and contain uppercase, lowercase, number, and special character")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please confirm your password")]
+        [Compare("Password", ErrorMessage = "Passwords do not match")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+
+    private async Task HandleRegister()
+    {
+        errorMessage = string.Empty;
+        successMessage = string.Empty;
+        isLoading = true;
+
+        try
+        {
+            var registerResult = await AuthenticationService.RegisterAsync(
+                registerModel.Email,
+                registerModel.Password,
+                registerModel.FirstName,
+                registerModel.LastName
+            );
+
+            if (registerResult)
+            {
+                successMessage = "Account created successfully! Redirecting to login...";
+                await Task.Delay(1500);
+                NavigationManager.NavigateTo("/login");
+            }
+            else
+            {
+                errorMessage = "Registration failed. Email may already be in use or there was an error. Please try again.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"An error occurred: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

@@ -1,0 +1,524 @@
+@page "/attendance/pending-leave-requests"
+@layout Shared.MainLayout
+@using ASD.Models
+@using ASD.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IAuthenticationService AuthenticationService
+@inject EmployeeService EmployeeService
+@inject LeaveRequestService LeaveRequestService
+
+<PageTitle>Pending Leave Requests</PageTitle>
+
+<style>
+    :root {
+        --dark-bg: #1a1f2e;
+        --darker-bg: #0f1419;
+        --card-bg: #252d3d;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --accent-purple: #7c3aed;
+        --success: #10b981;
+        --danger: #ef4444;
+    }
+
+    .container {
+        background: linear-gradient(135deg, var(--darker-bg) 0%, var(--dark-bg) 100%);
+        min-height: 100vh;
+        padding: 2.5rem;
+    }
+
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .page-header p {
+        color: var(--text-secondary);
+        margin: 0.5rem 0 0 0;
+    }
+
+    .chart-section {
+        background: linear-gradient(135deg, rgba(37, 45, 61, 0.5) 0%, rgba(15, 20, 25, 0.3) 100%);
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .chart-header h3 {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 3rem;
+    }
+
+    .spinner {
+        border: 4px solid rgba(124, 58, 237, 0.1);
+        border-top: 4px solid var(--accent-purple);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+
+    @@keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .error-message {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    thead tr {
+        border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+    }
+
+    th {
+        padding: 1rem;
+        text-align: left;
+        color: var(--text-secondary);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+    }
+
+    tbody tr {
+        border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+    }
+
+    td {
+        padding: 1rem;
+        color: var(--text-primary);
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+    }
+
+    .btn-approve {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+        padding: 0.5rem 1rem;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        border-radius: 6px;
+        cursor: pointer;
+        margin-right: 0.5rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .btn-approve:hover {
+        background: rgba(16, 185, 129, 0.3);
+        border-color: #6ee7b7;
+    }
+
+    .btn-reject {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+        padding: 0.5rem 1rem;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    .btn-reject:hover {
+        background: rgba(239, 68, 68, 0.3);
+        border-color: #fca5a5;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: var(--text-secondary);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        color: var(--success);
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    .success-message {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .success-message i {
+        font-size: 1.2rem;
+    }
+
+    .btn-approve:disabled,
+    .btn-reject:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+</style>
+
+<div class="container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1>Pending Leave Requests</h1>
+        <p>Review and approve/reject employee leave requests</p>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 1rem; color: var(--text-secondary);">Loading pending leave requests...</p>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="success-message">
+                <i class="fas fa-check-circle"></i> @successMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="error-message">
+                <i class="fas fa-exclamation-circle"></i> @errorMessage
+            </div>
+        }
+
+        <!-- Pending Leave Requests Section -->
+        <div class="chart-section">
+            <div class="chart-header">
+                <h3><i class="fas fa-clipboard-list me-2"></i>Pending Leave Requests</h3>
+            </div>
+            
+            @if (pendingLeaveRequests?.Any() ?? false)
+            {
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Leave Type</th>
+                                <th>From Date</th>
+                                <th>To Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var leave in pendingLeaveRequests)
+                            {
+                                <tr>
+                                    <td>@(employeeNameMap.ContainsKey(leave.EmployeeId ?? "") ? employeeNameMap[leave.EmployeeId ?? ""] : "Unknown")</td>
+                                    <td>@leave.LeaveType</td>
+                                    <td>@leave.StartDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@leave.EndDate.ToString("MMM dd, yyyy")</td>
+                                    <td>
+                                        <span class="status-badge">@leave.Status</span>
+                                    </td>
+                                    <td>
+                                        <button class="btn-approve" @onclick="@(() => ApproveLeave(leave.LeaveRequestId))" disabled="@isProcessing">
+                                            <i class="fas fa-check"></i> Approve
+                                        </button>
+                                        <button class="btn-reject" @onclick="@(() => RejectLeave(leave.LeaveRequestId))" disabled="@isProcessing">
+                                            <i class="fas fa-times"></i> Reject
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="fas fa-check-circle"></i>
+                    <p>No pending leave requests</p>
+                    <p style="font-size: 0.9rem;">All leave requests have been processed</p>
+                </div>
+            }
+        </div>
+
+        <!-- Leave Request History Section -->
+        <div class="chart-section">
+            <div class="chart-header">
+                <h3><i class="fas fa-history me-2"></i>Leave Request History & Records</h3>
+            </div>
+            
+            @if (allLeaveRequests?.Any() ?? false)
+            {
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Leave Type</th>
+                                <th>From Date</th>
+                                <th>To Date</th>
+                                <th>Status</th>
+                                <th>Request Date</th>
+                                <th>Approval Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var leave in allLeaveRequests)
+                            {
+                                <tr>
+                                    <td>@(employeeNameMap.ContainsKey(leave.EmployeeId ?? "") ? employeeNameMap[leave.EmployeeId ?? ""] : "Unknown")</td>
+                                    <td>@leave.LeaveType</td>
+                                    <td>@leave.StartDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@leave.EndDate.ToString("MMM dd, yyyy")</td>
+                                    <td>
+                                        <span class="status-badge" style="background: @GetStatusColor(leave.Status); color: @GetStatusTextColor(leave.Status);">@leave.Status</span>
+                                    </td>
+                                    <td>@leave.CreatedDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@(leave.ApprovalDate?.ToString("MMM dd, yyyy") ?? "N/A")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p>No leave request records found</p>
+                    <p style="font-size: 0.9rem;">No leave requests have been submitted yet</p>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isProcessing = false;
+    private string? errorMessage;
+    private string? successMessage;
+    private List<LeaveRequest> pendingLeaveRequests = new();
+    private List<LeaveRequest> allLeaveRequests = new();
+    private Dictionary<string, string> employeeNameMap = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Console.WriteLine("[PENDING_LEAVE_REQUESTS] OnInitializedAsync - Loading pending leave requests");
+        
+        try
+        {
+            // Check authentication
+            var isAuthenticated = await AuthenticationService.IsAuthenticatedAsync();
+            if (!isAuthenticated)
+            {
+                errorMessage = "You must be logged in to view this page";
+                return;
+            }
+
+            // Load pending leave requests
+            await LoadPendingLeaves();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Error: {ex.Message}");
+            errorMessage = $"Error loading pending leave requests: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadPendingLeaves()
+    {
+        try
+        {
+            // Get all leave requests
+            var allLeaveRequestsData = await LeaveRequestService.GetAllLeaveRequestsAsync();
+            var allEmployees = await EmployeeService.GetAllEmployeesAsync();
+            
+            // Build employee name map
+            employeeNameMap = allEmployees.ToDictionary(e => e.EmployeeId, e => e.FullName);
+            
+            // Filter pending requests
+            pendingLeaveRequests = allLeaveRequestsData
+                .Where(lr => lr.Status?.ToLower() == "pending")
+                .OrderByDescending(lr => lr.CreatedDate)
+                .ToList();
+            
+            // Store all requests for history
+            allLeaveRequests = allLeaveRequestsData
+                .OrderByDescending(lr => lr.CreatedDate)
+                .ToList();
+            
+            Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Loaded {pendingLeaveRequests.Count} pending leave requests and {allLeaveRequests.Count} total records");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Error loading pending leaves: {ex.Message}");
+            errorMessage = $"Error loading leave requests: {ex.Message}";
+            pendingLeaveRequests = new List<LeaveRequest>();
+            allLeaveRequests = new List<LeaveRequest>();
+        }
+    }
+
+    private async Task ApproveLeave(int leaveRequestId)
+    {
+        try
+        {
+            isProcessing = true;
+            errorMessage = null;
+            successMessage = null;
+            StateHasChanged();
+            
+            Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Approving leave request: {leaveRequestId}");
+            
+            var leaveRequest = pendingLeaveRequests.FirstOrDefault(lr => lr.LeaveRequestId == leaveRequestId);
+            if (leaveRequest != null)
+            {
+                var employeeName = employeeNameMap.ContainsKey(leaveRequest.EmployeeId ?? "") 
+                    ? employeeNameMap[leaveRequest.EmployeeId ?? ""] 
+                    : "Employee";
+                
+                leaveRequest.Status = "Approved";
+                leaveRequest.ApprovalDate = DateTime.Now;
+                await LeaveRequestService.UpdateLeaveRequestAsync(leaveRequest);
+                
+                successMessage = $"✓ Leave request for {employeeName} has been approved and saved to database";
+                
+                // Reload pending leaves
+                await LoadPendingLeaves();
+                
+                Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Leave request {leaveRequestId} approved successfully");
+                
+                // Auto-clear success message after 3 seconds
+                await Task.Delay(3000);
+                successMessage = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Error approving leave: {ex.Message}");
+            errorMessage = $"Error approving leave request: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task RejectLeave(int leaveRequestId)
+    {
+        try
+        {
+            isProcessing = true;
+            errorMessage = null;
+            successMessage = null;
+            StateHasChanged();
+            
+            Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Rejecting leave request: {leaveRequestId}");
+            
+            var leaveRequest = pendingLeaveRequests.FirstOrDefault(lr => lr.LeaveRequestId == leaveRequestId);
+            if (leaveRequest != null)
+            {
+                var employeeName = employeeNameMap.ContainsKey(leaveRequest.EmployeeId ?? "") 
+                    ? employeeNameMap[leaveRequest.EmployeeId ?? ""] 
+                    : "Employee";
+                
+                leaveRequest.Status = "Rejected";
+                await LeaveRequestService.UpdateLeaveRequestAsync(leaveRequest);
+                
+                successMessage = $"✓ Leave request for {employeeName} has been rejected and saved to database";
+                
+                // Reload pending leaves
+                await LoadPendingLeaves();
+                
+                Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Leave request {leaveRequestId} rejected successfully");
+                
+                // Auto-clear success message after 3 seconds
+                await Task.Delay(3000);
+                successMessage = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PENDING_LEAVE_REQUESTS] Error rejecting leave: {ex.Message}");
+            errorMessage = $"Error rejecting leave request: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private string GetStatusColor(string? status)
+    {
+        return status?.ToLower() switch
+        {
+            "pending" => "rgba(245, 158, 11, 0.2)",
+            "approved" => "rgba(16, 185, 129, 0.2)",
+            "rejected" => "rgba(239, 68, 68, 0.2)",
+            _ => "rgba(160, 169, 201, 0.1)"
+        };
+    }
+
+    private string GetStatusTextColor(string? status)
+    {
+        return status?.ToLower() switch
+        {
+            "pending" => "#fcd34d",
+            "approved" => "#6ee7b7",
+            "rejected" => "#fca5a5",
+            _ => "#a0a9c9"
+        };
+    }
+}

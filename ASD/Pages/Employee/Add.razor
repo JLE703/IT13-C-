@@ -1,0 +1,331 @@
+@page "/employee/add"
+@layout Shared.MainLayout
+@inject NavigationManager NavigationManager
+@inject ASD.Services.EmployeeService EmployeeService
+@inject ASD.Services.DepartmentService DepartmentService
+@inject ASD.Data.ApplicationDbContext DbContext
+@using ASD.Models
+@using ASD.Services
+
+<PageTitle>Add Employee</PageTitle>
+
+<div class="page-header">
+    <h1>Add New Employee</h1>
+    <p class="text-muted">Create a new employee record</p>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>Error:</strong> @errorMessage
+        <br/>
+        <small>Check the browser console (F12) for detailed error logs.</small>
+        <button type="button" class="btn-close" @onclick="@(() => errorMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Employee Information</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="employeeId" class="form-label">Employee ID</label>
+                    <input id="employeeId" name="employeeId" type="text" class="form-control" @bind="employee.EmployeeId" placeholder="EMP001" autocomplete="off">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input id="email" name="email" type="email" class="form-control" @bind="employee.Email" placeholder="employee@company.com" autocomplete="email">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="firstName" class="form-label">First Name</label>
+                    <input id="firstName" name="firstName" type="text" class="form-control" @bind="employee.FirstName" placeholder="John" autocomplete="given-name">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="lastName" class="form-label">Last Name</label>
+                    <input id="lastName" name="lastName" type="text" class="form-control" @bind="employee.LastName" placeholder="Doe" autocomplete="family-name">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="department" class="form-label">Department</label>
+                    <select id="department" name="department" class="form-select" @bind="employee.Department" @bind:after="@(() => OnDepartmentChanged(null))" autocomplete="off">
+                        <option value="">-- Select Department --</option>
+                        @foreach (var deptName in departmentNames)
+                        {
+                            <option value="@deptName">@deptName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="position" class="form-label">Position</label>
+                    <select id="position" name="position" class="form-select" @bind="employee.Position" autocomplete="off">
+                        <option value="">-- Select Position --</option>
+                        @foreach (var position in availablePositions)
+                        {
+                            <option value="@position">@position</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="phone" class="form-label">Phone</label>
+                    <input id="phone" name="phone" type="tel" class="form-control" @bind="employee.Phone" placeholder="+1-555-0101" autocomplete="tel">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="joiningDate" class="form-label">Joining Date</label>
+                    <input id="joiningDate" name="joiningDate" type="date" class="form-control" @bind="employee.JoiningDate" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="employmentType" class="form-label">Employment Type</label>
+                    <select id="employmentType" name="employmentType" class="form-select" @bind="employee.EmploymentType" @bind:after="@(() => OnEmploymentTypeChanged(null))" autocomplete="off">
+                        <option value="">-- Select Employment Type --</option>
+                        <option value="Full-time">Full-time (Permanent, Full Benefits)</option>
+                        <option value="Part-time">Part-time (Flexible Hours, Limited Benefits)</option>
+                        <option value="Contract">Contract (Fixed Term, Project-based)</option>
+                        <option value="Temporary">Temporary (Short-term, No Benefits)</option>
+                    </select>
+                    @if (!string.IsNullOrEmpty(employmentTypeDescription))
+                    {
+                        <small class="form-text text-muted d-block mt-2">@employmentTypeDescription</small>
+                    }
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="workSchedule" class="form-label">Work Schedule</label>
+                    <input id="workSchedule" name="workSchedule" type="text" class="form-control" @bind="employee.WorkSchedule" placeholder="9AM-5PM" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" @onclick="SaveEmployee">
+                <i class="fas fa-save me-2"></i> Save Employee
+            </button>
+            <button class="btn btn-secondary" @onclick="@(() => NavigationManager.NavigateTo("/employee/records"))">
+                <i class="fas fa-arrow-left me-2"></i> Back
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Employee employee = new();
+    private string successMessage = "";
+    private string errorMessage = "";
+    private List<string> departmentNames = new();
+    private List<string> availablePositions = new();
+    private string employmentTypeDescription = "";
+    private Dictionary<string, List<string>> departmentPositions = new();
+
+    private Dictionary<string, string> employmentTypeDescriptions = new()
+    {
+        { "Full-time", "Permanent position with full benefits, health insurance, and retirement plan" },
+        { "Part-time", "Flexible working hours with limited benefits and pro-rated compensation" },
+        { "Contract", "Fixed-term position for specific projects or duration" },
+        { "Temporary", "Short-term employment without company benefits" }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Console.WriteLine("Page initialized - Testing database connection...");
+            var employees = await EmployeeService.GetAllEmployeesAsync();
+            Console.WriteLine($"Database connection successful! Found {employees.Count} employees");
+            
+            // Load departments
+            var departments = await DepartmentService.GetAllDepartmentsAsync();
+            departmentNames = departments.Select(d => d.Name).ToList();
+            Console.WriteLine($"Loaded {departmentNames.Count} departments");
+            
+            // Load positions for each department from database
+            await LoadDepartmentPositions();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Database connection failed on page load: {ex.Message}");
+            Console.WriteLine($"Stack trace: {ex.StackTrace}");
+        }
+    }
+
+    private async Task LoadDepartmentPositions()
+    {
+        try
+        {
+            departmentPositions.Clear();
+            
+            foreach (var deptName in departmentNames)
+            {
+                var dept = await DepartmentService.GetDepartmentByNameAsync(deptName);
+                if (dept != null && !string.IsNullOrEmpty(dept.Positions))
+                {
+                    // Split comma-separated positions
+                    var positions = dept.Positions.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(p => p.Trim())
+                        .ToList();
+                    departmentPositions[deptName] = positions;
+                    Console.WriteLine($"Loaded {positions.Count} positions for {deptName}");
+                }
+                else
+                {
+                    // Fallback to default positions if none configured
+                    departmentPositions[deptName] = new List<string> { "Manager", "Staff", "Specialist" };
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading department positions: {ex.Message}");
+        }
+    }
+
+    private void OnDepartmentChanged(ChangeEventArgs? e = null)
+    {
+        availablePositions = !string.IsNullOrEmpty(employee.Department) && departmentPositions.ContainsKey(employee.Department)
+            ? departmentPositions[employee.Department]
+            : new List<string>();
+        employee.Position = "";
+        StateHasChanged();
+    }
+
+    private void OnEmploymentTypeChanged(ChangeEventArgs? e = null)
+    {
+        employmentTypeDescription = !string.IsNullOrEmpty(employee.EmploymentType) && employmentTypeDescriptions.ContainsKey(employee.EmploymentType)
+            ? employmentTypeDescriptions[employee.EmploymentType]
+            : "";
+        StateHasChanged();
+    }
+
+    private async Task SaveEmployee()
+    {
+        Console.WriteLine("[SAVE_EMPLOYEE] Button clicked");
+        
+        if (string.IsNullOrEmpty(employee.FirstName) || string.IsNullOrEmpty(employee.LastName))
+        {
+            errorMessage = "First Name and Last Name are required";
+            Console.WriteLine("[SAVE_EMPLOYEE] Validation failed: Missing first or last name");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(employee.EmployeeId))
+        {
+            errorMessage = "Employee ID is required";
+            Console.WriteLine("[SAVE_EMPLOYEE] Validation failed: Missing employee ID");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(employee.Department))
+        {
+            errorMessage = "Please select a department";
+            Console.WriteLine("[SAVE_EMPLOYEE] Validation failed: Missing department");
+            return;
+        }
+
+        try
+        {
+            Console.WriteLine("[SAVE_EMPLOYEE] All validations passed");
+            
+            // Set default values for required fields
+            employee.IsActive = true;
+            employee.DateOfBirth = employee.DateOfBirth == default ? DateTime.Now.AddYears(-30) : employee.DateOfBirth;
+            employee.JoiningDate = employee.JoiningDate == default ? DateTime.Now : employee.JoiningDate;
+            employee.PhotoUrl = employee.PhotoUrl ?? "https://via.placeholder.com/150";
+            employee.Gender = employee.Gender ?? "Not Specified";
+            employee.MaritalStatus = employee.MaritalStatus ?? "Not Specified";
+            employee.BloodGroup = employee.BloodGroup ?? "Not Specified";
+            employee.Address = employee.Address ?? "Not Provided";
+            employee.City = employee.City ?? "Not Provided";
+            employee.State = employee.State ?? "Not Provided";
+            employee.Country = employee.Country ?? "Not Provided";
+            employee.PostalCode = employee.PostalCode ?? "00000";
+            employee.EmergencyContactName = employee.EmergencyContactName ?? "Not Provided";
+            employee.EmergencyContactNumber = employee.EmergencyContactNumber ?? "N/A";
+            employee.ManagerName = employee.ManagerName ?? "Not Assigned";
+            employee.JobDescription = employee.JobDescription ?? "No description";
+
+            Console.WriteLine($"[SAVE_EMPLOYEE] Calling service to save: {employee.EmployeeId}");
+            
+            var result = await EmployeeService.CreateEmployeeAsync(employee);
+            
+            Console.WriteLine($"[SAVE_EMPLOYEE] Service returned: {(result != null ? "SUCCESS" : "NULL")}");
+            
+            if (result != null)
+            {
+                successMessage = "Employee added successfully!";
+                Console.WriteLine($"[SAVE_EMPLOYEE] Employee saved: {result.EmployeeId}");
+                
+                // Redirect after 2 seconds
+                await Task.Delay(2000);
+                NavigationManager.NavigateTo("/employee/records");
+            }
+            else
+            {
+                // Try direct save if service fails
+                Console.WriteLine("[SAVE_EMPLOYEE] Service failed, trying direct DbContext save...");
+                try
+                {
+                    DbContext.Employees.Add(employee);
+                    await DbContext.SaveChangesAsync();
+                    successMessage = "Employee added successfully!";
+                    Console.WriteLine($"[SAVE_EMPLOYEE] Direct save succeeded: {employee.EmployeeId}");
+                    
+                    // Redirect after 2 seconds
+                    await Task.Delay(2000);
+                    NavigationManager.NavigateTo("/employee/records");
+                }
+                catch (Exception directEx)
+                {
+                    errorMessage = $"Failed to save employee: {directEx.Message}";
+                    Console.WriteLine($"[SAVE_EMPLOYEE] Direct save also failed: {directEx.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.Message}";
+            Console.WriteLine($"[SAVE_EMPLOYEE] EXCEPTION: {ex.GetType().Name}");
+            Console.WriteLine($"[SAVE_EMPLOYEE] Message: {ex.Message}");
+            if (ex.InnerException != null)
+            {
+                Console.WriteLine($"[SAVE_EMPLOYEE] Inner: {ex.InnerException.Message}");
+            }
+        }
+    }
+}

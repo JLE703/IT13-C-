@@ -1,0 +1,455 @@
+@page "/employee/records"
+@layout Shared.MainLayout
+@using ASD.Models
+@using ASD.Services
+@using System.ComponentModel.DataAnnotations
+@using static ASD.Services.DepartmentService
+@using ASD.Shared
+@inject NavigationManager NavigationManager
+@inject IAuthenticationService AuthenticationService
+@inject EmployeeService EmployeeService
+@inject DepartmentService DepartmentService
+@inject SyncService SyncService
+@inject IJSRuntime JSRuntime
+@inject IRoleAuthorizationService RoleAuthorizationService
+
+<PageTitle>Employee Records</PageTitle>
+
+<style>
+    .modal-backdrop {
+        background-color: rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-content {
+        background: #252d3d;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-header {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+    }
+
+    .modal-body {
+        color: #a0a9c9;
+    }
+
+    .form-label {
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .form-control, .form-select {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+    }
+
+    .form-control:focus, .form-select:focus {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: #7c3aed;
+        color: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(124, 58, 237, 0.25);
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+    }
+
+    .alert-danger {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+    }
+</style>
+
+<div class="page-header">
+    <h1>Employee Records</h1>
+    <p class="text-muted">Manage and view all employee information</p>
+    @if (!string.IsNullOrEmpty(filterDepartment))
+    {
+        <p class="text-info"><i class="fas fa-filter me-2"></i>Filtered by Department: <strong>@filterDepartment</strong>
+            <button class="btn btn-sm btn-outline-secondary ms-2" @onclick="ClearFilter">Clear Filter</button>
+        </p>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@successMessage
+        <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>@errorMessage
+        <button type="button" class="btn-close" @onclick="@(() => errorMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex gap-2 align-items-center">
+        <button class="btn btn-secondary" @onclick="GoToDepartments" title="Back to Departments">
+            <i class="fas fa-arrow-left me-2"></i> Back
+        </button>
+        <input type="text" class="form-control" placeholder="Search employees..." 
+               @onchange="@((ChangeEventArgs e) => SearchEmployees(e.Value?.ToString() ?? string.Empty))" 
+               style="max-width: 300px;">
+    </div>
+    <button class="btn btn-primary" @onclick="CreateNewUser" title="Create New User">
+        <i class="fas fa-plus me-2"></i> Create User
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (isLoading)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">Loading employees...</p>
+            </div>
+        }
+        else if (employees.Count == 0)
+        {
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle me-2"></i> No employees found.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th style="text-align: center;">Employee ID</th>
+                            <th style="text-align: center;">Name</th>
+                            <th style="text-align: center;">Email</th>
+                            <th style="text-align: center;">Position</th>
+                            <th style="text-align: center;">Department</th>
+                            <th style="text-align: center;">Status</th>
+                            <th style="text-align: center;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var emp in GetPaginatedEmployees())
+                        {
+                            <tr>
+                                <td style="text-align: center;"><strong>@emp.EmployeeId</strong></td>
+                                <td style="text-align: center;">@emp.FirstName @emp.LastName</td>
+                                <td style="text-align: center;">@emp.Email</td>
+                                <td style="text-align: center;">@emp.Position</td>
+                                <td style="text-align: center;">@emp.Department</td>
+                                <td style="text-align: center;">
+                                    @if (emp.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Inactive</span>
+                                    }
+                                </td>
+                                <td style="text-align: center;">
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" @onclick="@(() => ViewEmployee(emp.EmployeeId))" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        @if (canEdit)
+                                        {
+                                            <button class="btn btn-outline-secondary" @onclick="@(() => EditEmployee(emp.EmployeeId))" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning" @onclick="@(() => ArchiveEmployee(emp.EmployeeId))" title="Archive">
+                                                <i class="fas fa-archive"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-outline-secondary" disabled title="Edit (SuperAdmin only)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning" disabled title="Archive (SuperAdmin only)">
+                                                <i class="fas fa-archive"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination Component -->
+            @if (allEmployees.Count > 0)
+            {
+                <Pagination 
+                    CurrentPage="currentPage" 
+                    PageSize="pageSize" 
+                    TotalItems="allEmployees.Count"
+                    OnPageChanged="HandlePageChangeAsync"
+                    OnPageSizeChanged="HandlePageSizeChangeAsync" />
+            }
+        }
+    </div>
+</div>
+
+
+@code {
+    private List<Employee> employees = new();
+    private List<Employee> allEmployees = new();
+    private List<DepartmentInfo> availableDepartments = new();
+    private bool isLoading = false;
+    private string filterDepartment = string.Empty;
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private bool canEdit = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscribe to sync events
+        SyncService.OnEmployeesUpdated += OnEmployeesUpdated;
+        SyncService.OnDepartmentsUpdated += OnDepartmentsUpdated;
+        
+        canEdit = await RoleAuthorizationService.CanEditAsync();
+        
+        // Check for department filter in query parameters
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        if (uri.Query.Contains("department="))
+        {
+            var queryParams = System.Web.HttpUtility.ParseQueryString(uri.Query);
+            filterDepartment = queryParams["department"] ?? "";
+        }
+
+        // Load departments for the create user form
+        try
+        {
+            availableDepartments = await DepartmentService.GetAllDepartmentsAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[RECORDS] Error loading departments: {ex.Message}");
+        }
+
+        await LoadEmployees();
+    }
+
+    private DateTime _lastRefreshTime = DateTime.MinValue;
+    private const int REFRESH_DEBOUNCE_MS = 1000; // Debounce refreshes to 1 second
+
+    private async void OnEmployeesUpdated(object? sender, EventArgs e)
+    {
+        // Debounce rapid refreshes
+        if ((DateTime.Now - _lastRefreshTime).TotalMilliseconds < REFRESH_DEBOUNCE_MS)
+        {
+            Console.WriteLine("[RECORDS_PAGE] Refresh debounced - too soon");
+            return;
+        }
+
+        _lastRefreshTime = DateTime.Now;
+        Console.WriteLine("[RECORDS_PAGE] Employees updated - refreshing employee list");
+        await LoadEmployees();
+    }
+
+    private async void OnDepartmentsUpdated(object? sender, EventArgs e)
+    {
+        // Debounce rapid refreshes
+        if ((DateTime.Now - _lastRefreshTime).TotalMilliseconds < REFRESH_DEBOUNCE_MS)
+        {
+            Console.WriteLine("[RECORDS_PAGE] Refresh debounced - too soon");
+            return;
+        }
+
+        _lastRefreshTime = DateTime.Now;
+        Console.WriteLine("[RECORDS_PAGE] Departments updated - refreshing employee list");
+        await LoadEmployees();
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe from events
+        SyncService.OnEmployeesUpdated -= OnEmployeesUpdated;
+        SyncService.OnDepartmentsUpdated -= OnDepartmentsUpdated;
+    }
+
+    private async Task LoadEmployees()
+    {
+        isLoading = true;
+        StateHasChanged();
+        
+        try
+        {
+            allEmployees = await EmployeeService.GetAllEmployeesAsync();
+            
+            // Apply department filter if set
+            if (!string.IsNullOrEmpty(filterDepartment))
+            {
+                employees = allEmployees
+                    .Where(e => e.Department == filterDepartment)
+                    .ToList();
+                Console.WriteLine($"[RECORDS] Filtered employees by department: {filterDepartment}, Count: {employees.Count}");
+            }
+            else
+            {
+                employees = allEmployees;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading employees: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ClearFilter()
+    {
+        filterDepartment = "";
+        employees = allEmployees;
+        currentPage = 1;
+        StateHasChanged();
+    }
+
+    private List<Employee> GetPaginatedEmployees()
+    {
+        return employees
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    private async Task HandlePageChangeAsync(int page)
+    {
+        currentPage = page;
+        await Task.CompletedTask;
+    }
+
+    private async Task HandlePageSizeChangeAsync(int size)
+    {
+        pageSize = size;
+        currentPage = 1;
+        await Task.CompletedTask;
+    }
+
+    private async Task SearchEmployees(string searchTerm)
+    {
+        if (string.IsNullOrEmpty(searchTerm))
+        {
+            await LoadEmployees();
+        }
+        else
+        {
+            isLoading = true;
+            StateHasChanged();
+            
+            try
+            {
+                employees = await EmployeeService.SearchEmployeesAsync(searchTerm);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error searching employees: {ex.Message}");
+            }
+            finally
+            {
+                isLoading = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void ViewEmployee(string employeeId)
+    {
+        NavigationManager.NavigateTo($"/employee/details/{employeeId}");
+    }
+
+    private void EditEmployee(string employeeId)
+    {
+        NavigationManager.NavigateTo($"/employee/edit/{employeeId}");
+    }
+
+    private async Task ArchiveEmployee(string employeeId)
+    {
+        var emp = employees.FirstOrDefault(e => e.EmployeeId == employeeId);
+        if (emp == null) return;
+
+        try
+        {
+            // Use browser confirm dialog
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to archive {emp.FirstName} {emp.LastName}? This action cannot be undone.");
+            
+            if (confirmed)
+            {
+                isLoading = true;
+                StateHasChanged();
+                
+                Console.WriteLine($"[ARCHIVE_EMPLOYEE] User confirmed archiving of: {employeeId}");
+                Console.WriteLine($"[ARCHIVE_EMPLOYEE] Calling DeleteEmployeeAsync...");
+                
+                bool result = await EmployeeService.DeleteEmployeeAsync(employeeId);
+                
+                if (result)
+                {
+                    Console.WriteLine($"[ARCHIVE_EMPLOYEE] Employee archived successfully: {employeeId}");
+                    successMessage = $"Employee {emp.FirstName} {emp.LastName} archived successfully.";
+                    Console.WriteLine($"[SYNC] Refreshing employee list after archiving");
+                    DepartmentService.ClearCache();
+                    SyncService.NotifyEmployeesUpdated();
+                    SyncService.NotifyDepartmentsUpdated();
+                    await LoadEmployees();
+                    
+                    // Clear success message after 3 seconds
+                    await Task.Delay(3000);
+                    successMessage = string.Empty;
+                }
+                else
+                {
+                    errorMessage = $"Failed to archive employee {emp.FirstName} {emp.LastName}. Please check the console for details.";
+                    Console.WriteLine($"[ARCHIVE_EMPLOYEE] Service returned false for: {employeeId}");
+                }
+                
+                isLoading = false;
+                StateHasChanged();
+            }
+            else
+            {
+                Console.WriteLine($"[ARCHIVE_EMPLOYEE] User cancelled archiving");
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error archiving employee: {ex.Message}";
+            Console.WriteLine($"[ARCHIVE_EMPLOYEE] Error: {ex.Message}");
+            Console.WriteLine($"[ARCHIVE_EMPLOYEE] Stack trace: {ex.StackTrace}");
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void GoToDepartments()
+    {
+        NavigationManager.NavigateTo("/employee/departments");
+    }
+
+    private void CreateNewUser()
+    {
+        NavigationManager.NavigateTo("/admin/create-user");
+    }
+
+}

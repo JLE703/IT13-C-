@@ -1,0 +1,1232 @@
+@page "/finance/payroll"
+@layout Shared.MainLayout
+@using System.Globalization
+@using ASD.Models
+@using ASD.Services
+@using ASD.Shared
+@inject NavigationManager NavigationManager
+@inject ASD.Services.PayrollService PayrollService
+@inject ASD.Services.EmployeeService EmployeeService
+@inject ASD.Services.DeductionService DeductionService
+@inject ASD.Services.SyncService SyncService
+@inject IRoleAuthorizationService RoleAuthorizationService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Payroll Management</PageTitle>
+
+<style>
+    .modal-backdrop {
+        background-color: rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-content {
+        background: #252d3d;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-header {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+    }
+
+    .modal-body {
+        color: #a0a9c9;
+    }
+
+    .form-label {
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .form-control, .form-select {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+    }
+
+    .form-control:focus, .form-select:focus {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: #7c3aed;
+        color: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(124, 58, 237, 0.25);
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+    }
+
+    .alert-danger {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+    }
+</style>
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                @if (canCreate)
+                {
+                    <button class="btn btn-success btn-sm" @onclick="OpenBatchGenerationModal" title="Generate payroll for all active employees">
+                        <i class="fas fa-layer-group me-2"></i> Batch Generate
+                    </button>
+                }
+                else
+                {
+                    <button class="btn btn-success btn-sm" disabled title="SuperAdmin only">
+                        <i class="fas fa-layer-group me-2"></i> Batch Generate
+                    </button>
+                }
+            </div>
+            <div>
+                @if (canCreate)
+                {
+                    <button class="btn btn-primary btn-sm" @onclick="OpenPayrollModal">
+                        <i class="fas fa-plus me-2"></i> New Payroll
+                    </button>
+                }
+                else
+                {
+                    <button class="btn btn-primary btn-sm" disabled title="SuperAdmin only">
+                        <i class="fas fa-plus me-2"></i> New Payroll
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (isLoading)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">Loading payroll records...</p>
+            </div>
+        }
+        else if (payrolls.Count == 0)
+        {
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle me-2"></i> No payroll records found. <a href="/finance/payroll/new">Create a new payroll</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th style="text-align: center;">Employee</th>
+                            <th style="text-align: center;">Period</th>
+                            <th style="text-align: right;">Basic Salary</th>
+                            <th style="text-align: right;">Deductions</th>
+                            <th style="text-align: right;">Net Salary</th>
+                            <th style="text-align: center;">Status</th>
+                            <th style="text-align: center;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var payroll in GetPaginatedPayrolls())
+                        {
+                            <tr>
+                                <td style="text-align: center;">@payroll.EmployeeName</td>
+                                <td style="text-align: center;">@payroll.PayrollPeriod</td>
+                                <td style="text-align: right;">₱@payroll.BasicSalary.ToString("F2")</td>
+                                <td style="text-align: right;">₱@payroll.Deductions.ToString("F2")</td>
+                                <td style="text-align: right;">₱@payroll.NetSalary.ToString("F2")</td>
+                                <td style="text-align: center;">
+                                    @if (payroll.Status == "Paid")
+                                    {
+                                        <span class="badge bg-success">Paid</span>
+                                    }
+                                    else if (payroll.Status == "Approved")
+                                    {
+                                        <span class="badge bg-info">Approved</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">Pending</span>
+                                    }
+                                </td>
+                                <td style="text-align: center;">
+                                    <div style="display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;">
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="@(() => ViewPayroll(payroll.Id))" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        
+                                        @if (canCreate)
+                                        {
+                                            var currentPayrollId = payroll.Id;
+                                            @if (payroll.Status == "Pending")
+                                            {
+                                                <button class="btn btn-sm btn-success" @onclick="@(() => UpdatePayrollStatus(currentPayrollId, statusApproved))" title="Approve Payroll">
+                                                    <i class="fas fa-check"></i> Approve
+                                                </button>
+                                            }
+                                            else if (payroll.Status == "Approved")
+                                            {
+                                                <button class="btn btn-sm btn-info" @onclick="@(() => UpdatePayrollStatus(currentPayrollId, statusPaid))" title="Mark as Paid">
+                                                    <i class="fas fa-money-bill-wave"></i> Mark Paid
+                                                </button>
+                                            }
+                                            else if (payroll.Status == "Paid")
+                                            {
+                                                <span class="badge bg-success"><i class="fas fa-check-circle"></i> Completed</span>
+                                            }
+                                        }
+                                        
+                                        @if (canDelete)
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger" @onclick="@(() => ArchivePayroll(payroll.Id))" title="Archive">
+                                                <i class="fas fa-archive"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination Component -->
+            @if (payrolls.Count > 0)
+            {
+                <Pagination 
+                    CurrentPage="currentPage" 
+                    PageSize="pageSize" 
+                    TotalItems="payrolls.Count"
+                    OnPageChanged="HandlePageChangeAsync"
+                    OnPageSizeChanged="HandlePageSizeChangeAsync" />
+            }
+        }
+    </div>
+</div>
+
+<!-- New Payroll Modal -->
+@if (showPayrollModal)
+{
+    <div class="modal d-block" style="background-color: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-file-invoice-dollar me-2"></i>Create New Payroll</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="ClosePayrollModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(payrollSuccessMessage))
+                    {
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>@payrollSuccessMessage
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(payrollErrorMessage))
+                    {
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle me-2"></i>@payrollErrorMessage
+                        </div>
+                    }
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Select Employee</label>
+                                <select class="form-select" @onchange="@((ChangeEventArgs e) => OnEmployeeSelectedModal(e.Value?.ToString() ?? string.Empty))">
+                                    <option value="">-- Choose Employee --</option>
+                                    @foreach (var emp in employees)
+                                    {
+                                        <option value="@emp.EmployeeId">@emp.FirstName @emp.LastName (@emp.EmployeeId)</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Payroll Period</label>
+                                <input type="month" class="form-control" value="@payrollPeriodString" @onchange="@((ChangeEventArgs e) => payrollPeriodString = e.Value?.ToString() ?? DateTime.Now.ToString("yyyy-MM"))">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Basic Salary</label>
+                                <input type="number" class="form-control" value="@basicSalary" @onchange="@((ChangeEventArgs e) => { basicSalary = decimal.TryParse(e.Value?.ToString(), out var val) ? val : 0; CalculateDeductions(); })" placeholder="0.00" step="0.01">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Allowances</label>
+                                <input type="number" class="form-control" @bind="allowances" placeholder="0.00" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label"><strong>Philippine BIR Deductions</strong></label>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <label class="form-label">SSS (3%)</label>
+                                        <input type="number" class="form-control" @bind="sssDeduction" placeholder="0.00" step="0.01" readonly>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">PhilHealth (2.75%)</label>
+                                        <input type="number" class="form-control" @bind="philhealthDeduction" placeholder="0.00" step="0.01" readonly>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Pag-IBIG (1%)</label>
+                                        <input type="number" class="form-control" @bind="pagibigDeduction" placeholder="0.00" step="0.01" readonly>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Additional Deductions</label>
+                                <input type="number" class="form-control" @bind="additionalDeductions" placeholder="0.00" step="0.01">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Income Tax</label>
+                                <input type="number" class="form-control" @bind="tax" placeholder="0.00" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" @bind="status">
+                                    <option value="Pending">Pending</option>
+                                    <option value="Approved">Approved</option>
+                                    <option value="Paid">Paid</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Net Salary</label>
+                                <input type="text" class="form-control" value="₱@(basicSalary + allowances - (sssDeduction + philhealthDeduction + pagibigDeduction + additionalDeductions) - tax)" disabled>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Remarks</label>
+                        <textarea class="form-control" @bind="remarks" rows="3" placeholder="Additional remarks..."></textarea>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="ClosePayrollModal">Cancel</button>
+                        <button type="button" class="btn btn-primary" @onclick="SavePayroll" disabled="@isPayrollSaving">
+                            @if (isPayrollSaving)
+                            {
+                                <span><i class="fas fa-spinner fa-spin me-2"></i>Saving...</span>
+                            }
+                            else
+                            {
+                                <span><i class="fas fa-save me-2"></i>Save Payroll</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Batch Generation Modal -->
+@if (showBatchGenerationModal)
+{
+    <div class="modal d-block" style="background-color: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-layer-group me-2"></i>Batch Generate Payroll</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CloseBatchGenerationModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(batchSuccessMessage))
+                    {
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>@batchSuccessMessage
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(batchErrorMessage))
+                    {
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle me-2"></i>@batchErrorMessage
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label">Select Payroll Period</label>
+                        <input type="month" class="form-control" value="@batchPayrollPeriod" @onchange="@((ChangeEventArgs e) => batchPayrollPeriod = e.Value?.ToString() ?? DateTime.Now.ToString("yyyy-MM"))">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Select Employees</label>
+                        <div class="border rounded p-3" style="max-height: 300px; overflow-y: auto;">
+                            @if (employees.Count == 0)
+                            {
+                                <p class="text-muted">No employees available</p>
+                            }
+                            else
+                            {
+                                <div class="mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="selectAllEmployees" 
+                                               @onchange="@((ChangeEventArgs e) => SelectAllEmployees((bool)e.Value!))" />
+                                        <label class="form-check-label" for="selectAllEmployees">
+                                            <strong>Select All</strong>
+                                        </label>
+                                    </div>
+                                </div>
+                                <hr />
+                                @foreach (var emp in employees)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="emp_@emp.EmployeeId" 
+                                               @onchange="@((ChangeEventArgs e) => ToggleEmployeeSelection(emp.EmployeeId, (bool)e.Value!))" />
+                                        <label class="form-check-label" for="emp_@emp.EmployeeId">
+                                            @emp.FirstName @emp.LastName (@emp.EmployeeId)
+                                        </label>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>@selectedEmployeesForBatch.Count</strong> employee(s) selected for batch generation
+                    </div>
+
+                    @if (selectedEmployeesForBatch.Count > 0)
+                    {
+                        <div class="card mb-3" style="background: rgba(124, 58, 237, 0.1); border: 1px solid rgba(124, 58, 237, 0.3);">
+                            <div class="card-header" style="background: rgba(124, 58, 237, 0.2); border-bottom: 1px solid rgba(124, 58, 237, 0.3);">
+                                <h6 class="mb-0"><i class="fas fa-calculator me-2"></i>Automatic Calculation Summary</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-2">
+                                            <small class="text-muted">Employees Selected:</small>
+                                            <div class="h5 mb-0">@selectedEmployeesForBatch.Count</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <small class="text-muted">Estimated Total Basic Salary:</small>
+                                            <div class="h5 mb-0 text-success">₱@GetBatchTotalBasicSalary().ToString("N2")</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <small class="text-muted">Estimated Total Allowances (10%):</small>
+                                            <div class="h5 mb-0 text-info">₱@GetBatchTotalAllowances().ToString("N2")</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-2">
+                                            <small class="text-muted">Total SSS Deductions (3%):</small>
+                                            <div class="h5 mb-0 text-warning">₱@GetBatchTotalSSS().ToString("N2")</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <small class="text-muted">Total PhilHealth (2.75%):</small>
+                                            <div class="h5 mb-0 text-warning">₱@GetBatchTotalPhilHealth().ToString("N2")</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <small class="text-muted">Total Pag-IBIG (1%):</small>
+                                            <div class="h5 mb-0 text-warning">₱@GetBatchTotalPagIBIG().ToString("N2")</div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <small class="text-muted">Total Income Tax (Progressive):</small>
+                                            <div class="h5 mb-0 text-danger">₱@GetBatchTotalTax().ToString("N2")</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <hr style="border-color: rgba(124, 58, 237, 0.3);" />
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-0">
+                                            <small class="text-muted">Total Gross Pay:</small>
+                                            <div class="h4 mb-0 text-primary">₱@GetBatchGrossPay().ToString("N2")</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-0">
+                                            <small class="text-muted">Total Net Pay (After Deductions):</small>
+                                            <div class="h4 mb-0 text-success">₱@GetBatchNetPay().ToString("N2")</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Note:</strong> Tax calculations use progressive BIR tax brackets (2024). Deductions are automatically calculated based on government rates.
+                        </div>
+                    }
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseBatchGenerationModal">Cancel</button>
+                        <button type="button" class="btn btn-success" @onclick="ExecuteBatchGeneration" disabled="@(isBatchGenerating || selectedEmployeesForBatch.Count == 0)">
+                            @if (isBatchGenerating)
+                            {
+                                <span><i class="fas fa-spinner fa-spin me-2"></i>Generating...</span>
+                            }
+                            else
+                            {
+                                <span><i class="fas fa-layer-group me-2"></i>Generate Payroll</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private const string statusApproved = "Approved";
+    private const string statusPaid = "Paid";
+    
+    private List<ASD.Models.Payroll> payrolls = new();
+    private List<Employee> employees = new();
+    private bool isLoading = true;
+    private bool showPayrollModal = false;
+    private bool isPayrollSaving = false;
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private string selectedEmployeeId = "";
+    private string payrollPeriodString = "";
+    private decimal basicSalary = 0;
+    private decimal allowances = 0;
+    private decimal sssDeduction = 0;
+    private decimal philhealthDeduction = 0;
+    private decimal pagibigDeduction = 0;
+    private decimal additionalDeductions = 0;
+    private decimal tax = 0;
+    private string status = "Pending";
+
+    private List<ASD.Models.Payroll> GetPaginatedPayrolls()
+    {
+        return payrolls
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    private async Task HandlePageChangeAsync(int page)
+    {
+        currentPage = page;
+        await Task.CompletedTask;
+    }
+
+    private async Task HandlePageSizeChangeAsync(int size)
+    {
+        pageSize = size;
+        currentPage = 1;
+        await Task.CompletedTask;
+    }
+    private string remarks = "";
+    private string payrollSuccessMessage = "";
+    private string payrollErrorMessage = "";
+    private bool canDelete = false;
+    private bool canCreate = false;
+
+    // Batch Generation Variables
+    private bool showBatchGenerationModal = false;
+    private bool isBatchGenerating = false;
+    private string batchPayrollPeriod = "";
+    private List<string> selectedEmployeesForBatch = new();
+    private string batchSuccessMessage = "";
+    private string batchErrorMessage = "";
+
+    // Philippine BIR Deduction Rates
+    private const decimal SSS_RATE = 0.03m;
+    private const decimal PHILHEALTH_RATE = 0.0275m;
+    private const decimal PAGIBIG_RATE = 0.01m;
+
+    // Philippine BIR Tax Calculation Method (Progressive Tax Brackets 2024)
+    private decimal CalculateIncomeTax(decimal annualSalary)
+    {
+        decimal tax = 0;
+
+        if (annualSalary <= 250000)
+        {
+            tax = 0; // No tax for 250k and below
+        }
+        else if (annualSalary <= 400000)
+        {
+            tax = (annualSalary - 250000) * 0.15m; // 15% of excess over 250k
+        }
+        else if (annualSalary <= 800000)
+        {
+            tax = 22500 + ((annualSalary - 400000) * 0.20m); // 22.5k + 20% of excess over 400k
+        }
+        else if (annualSalary <= 2000000)
+        {
+            tax = 102500 + ((annualSalary - 800000) * 0.25m); // 102.5k + 25% of excess over 800k
+        }
+        else if (annualSalary <= 8000000)
+        {
+            tax = 402500 + ((annualSalary - 2000000) * 0.30m); // 402.5k + 30% of excess over 2M
+        }
+        else
+        {
+            tax = 2202500 + ((annualSalary - 8000000) * 0.35m); // 2.2M + 35% of excess over 8M
+        }
+
+        return Math.Round(tax / 12, 2); // Convert annual tax to monthly
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscribe to sync events
+        SyncService.OnEmployeesUpdated += OnEmployeesUpdated;
+        
+        canDelete = await RoleAuthorizationService.CanDeleteAsync();
+        canCreate = await RoleAuthorizationService.CanCreateAsync();
+        
+        payrollPeriodString = DateTime.Now.ToString("yyyy-MM");
+        
+        await LoadPayrolls();
+        await LoadEmployees();
+    }
+
+    private async Task LoadEmployees()
+    {
+        try
+        {
+            employees = await EmployeeService.GetAllEmployeesAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Error loading employees: {ex.Message}");
+        }
+    }
+
+    private DateTime _lastRefreshTime = DateTime.MinValue;
+    private const int REFRESH_DEBOUNCE_MS = 1000;
+
+    private async void OnEmployeesUpdated(object? sender, EventArgs e)
+    {
+        // Debounce rapid refreshes
+        if ((DateTime.Now - _lastRefreshTime).TotalMilliseconds < REFRESH_DEBOUNCE_MS)
+        {
+            Console.WriteLine("[PAYROLL_PAGE] Refresh debounced - too soon");
+            return;
+        }
+
+        _lastRefreshTime = DateTime.Now;
+        Console.WriteLine("[PAYROLL_PAGE] Employees updated - refreshing payroll list");
+        await LoadPayrolls();
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe from events
+        SyncService.OnEmployeesUpdated -= OnEmployeesUpdated;
+    }
+
+    private async Task LoadPayrolls()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine("[PAYROLL_PAGE] Loading payroll records...");
+            payrolls = await PayrollService.GetAllPayrollsAsync();
+            Console.WriteLine($"[PAYROLL_PAGE] Loaded {payrolls.Count} payroll records");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Error loading payrolls: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ViewPayroll(int payrollId)
+    {
+        Console.WriteLine($"[PAYROLL_PAGE] Viewing payroll ID: {payrollId}");
+        NavigationManager.NavigateTo($"/finance/payroll/{payrollId}");
+    }
+
+    private async Task UpdatePayrollStatus(int payrollId, string newStatus)
+    {
+        try
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Updating payroll status - ID: {payrollId}, New Status: {newStatus}");
+            
+            // Confirmation dialog
+            string confirmMessage = newStatus switch
+            {
+                "Approved" => "Are you sure you want to approve this payroll? This will mark it as ready for payment.",
+                "Paid" => "Are you sure you want to mark this payroll as paid? This confirms payment has been processed.",
+                _ => "Are you sure you want to update this payroll status?"
+            };
+            
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", confirmMessage);
+            
+            if (!confirmed)
+            {
+                Console.WriteLine($"[PAYROLL_PAGE] Status update cancelled by user");
+                return;
+            }
+            
+            // Get the payroll record
+            var payroll = payrolls.FirstOrDefault(p => p.Id == payrollId);
+            if (payroll == null)
+            {
+                Console.WriteLine($"[PAYROLL_PAGE] Payroll not found: {payrollId}");
+                return;
+            }
+            
+            // Update status
+            payroll.Status = newStatus;
+            bool result = await PayrollService.UpdatePayrollAsync(payroll);
+            
+            if (result)
+            {
+                Console.WriteLine($"[PAYROLL_PAGE] Status updated successfully to {newStatus}");
+                
+                // Show success message based on status
+                string successMsg = newStatus switch
+                {
+                    "Approved" => $"✅ Payroll approved for {payroll.EmployeeName}!",
+                    "Paid" => $"✅ Payroll marked as paid for {payroll.EmployeeName}!",
+                    _ => $"✅ Payroll status updated to {newStatus}!"
+                };
+                
+                // You could add a toast notification here
+                Console.WriteLine(successMsg);
+                
+                // Reload payrolls to reflect changes
+                await LoadPayrolls();
+                SyncService.NotifyEmployeesUpdated();
+            }
+            else
+            {
+                Console.WriteLine($"[PAYROLL_PAGE] Failed to update payroll status");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Error updating payroll status: {ex.Message}");
+        }
+    }
+
+    private async Task ArchivePayroll(int payrollId)
+    {
+        try
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Archiving payroll ID: {payrollId}");
+            
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to archive this payroll record? This action cannot be undone.");
+            
+            if (!confirmed)
+            {
+                Console.WriteLine($"[PAYROLL_PAGE] Archive cancelled by user");
+                return;
+            }
+            
+            bool result = await PayrollService.DeletePayrollAsync(payrollId);
+            
+            if (result)
+            {
+                Console.WriteLine($"[PAYROLL_PAGE] Payroll archived successfully");
+                await LoadPayrolls();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Error archiving payroll: {ex.Message}");
+        }
+    }
+
+    private void OpenPayrollModal()
+    {
+        showPayrollModal = true;
+        // Reset form
+        selectedEmployeeId = "";
+        basicSalary = 0;
+        allowances = 0;
+        sssDeduction = 0;
+        philhealthDeduction = 0;
+        pagibigDeduction = 0;
+        additionalDeductions = 0;
+        tax = 0;
+        status = "Pending";
+        remarks = "";
+        payrollSuccessMessage = "";
+        payrollErrorMessage = "";
+        StateHasChanged();
+    }
+
+    private void ClosePayrollModal()
+    {
+        showPayrollModal = false;
+        // Reset form
+        selectedEmployeeId = "";
+        basicSalary = 0;
+        allowances = 0;
+        sssDeduction = 0;
+        philhealthDeduction = 0;
+        pagibigDeduction = 0;
+        additionalDeductions = 0;
+        tax = 0;
+        status = "Pending";
+        remarks = "";
+        payrollSuccessMessage = "";
+        payrollErrorMessage = "";
+        StateHasChanged();
+    }
+
+    private void OnEmployeeSelectedModal(string employeeId)
+    {
+        selectedEmployeeId = employeeId;
+        
+        // Auto-populate basic salary from existing payroll records
+        var employee = employees.FirstOrDefault(e => e.EmployeeId == employeeId);
+        if (employee != null)
+        {
+            // Try to get the latest payroll record for this employee
+            var latestPayroll = payrolls
+                .Where(p => p.EmployeeId == employeeId)
+                .OrderByDescending(p => p.PayrollPeriod)
+                .FirstOrDefault();
+            
+            if (latestPayroll != null)
+            {
+                // Use the salary from the latest payroll record
+                basicSalary = latestPayroll.BasicSalary;
+                allowances = latestPayroll.Allowances;
+                Console.WriteLine($"[PAYROLL_MODAL] Employee selected: {employee.FirstName} {employee.LastName}, Using existing salary - Basic: {basicSalary}, Allowances: {allowances}");
+            }
+            else
+            {
+                // If no existing payroll, use position-based salary
+                basicSalary = GetBasicSalaryByPosition(employee.Position ?? "");
+                allowances = basicSalary * 0.10m; // 10% of basic salary
+                Console.WriteLine($"[PAYROLL_MODAL] Employee selected: {employee.FirstName} {employee.LastName}, Using position-based salary - Basic: {basicSalary}, Allowances: {allowances}");
+            }
+            
+            CalculateDeductions();
+        }
+    }
+
+    private decimal GetBasicSalaryByPosition(string position)
+    {
+        // Salary mapping by position
+        return position?.ToLower() switch
+        {
+            "senior developer" => 50000,
+            "developer" => 40000,
+            "junior developer" => 30000,
+            "hr specialist" => 35000,
+            "finance manager" => 45000,
+            "analyst" => 38000,
+            "manager" => 55000,
+            "director" => 70000,
+            "ceo" => 100000,
+            _ => 25000 // Default salary
+        };
+    }
+
+    private void CalculateDeductions()
+    {
+        if (basicSalary > 0)
+        {
+            sssDeduction = basicSalary * SSS_RATE;
+            philhealthDeduction = basicSalary * PHILHEALTH_RATE;
+            pagibigDeduction = basicSalary * PAGIBIG_RATE;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SavePayroll()
+    {
+        if (string.IsNullOrEmpty(selectedEmployeeId))
+        {
+            payrollErrorMessage = "Please select an employee";
+            return;
+        }
+
+        if (basicSalary <= 0)
+        {
+            payrollErrorMessage = "Basic salary must be greater than 0";
+            return;
+        }
+
+        isPayrollSaving = true;
+        payrollErrorMessage = "";
+        payrollSuccessMessage = "";
+
+        try
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Saving payroll for employee: {selectedEmployeeId}");
+            
+            var employee = employees.FirstOrDefault(e => e.EmployeeId == selectedEmployeeId);
+            if (employee == null)
+            {
+                payrollErrorMessage = "Selected employee not found";
+                isPayrollSaving = false;
+                return;
+            }
+
+            // Calculate total deductions
+            decimal totalDeductions = sssDeduction + philhealthDeduction + pagibigDeduction + additionalDeductions;
+            
+            var payroll = new ASD.Models.Payroll
+            {
+                EmployeeId = selectedEmployeeId,
+                EmployeeName = $"{employee.FirstName} {employee.LastName}",
+                PayrollPeriod = payrollPeriodString,
+                BasicSalary = basicSalary,
+                Allowances = allowances,
+                Deductions = totalDeductions,
+                Tax = tax,
+                NetSalary = basicSalary + allowances - totalDeductions - tax,
+                Status = status,
+                Remarks = remarks,
+                CreatedDate = DateTime.Now
+            };
+
+            var result = await PayrollService.CreatePayrollAsync(payroll);
+
+            if (result == null)
+            {
+                payrollErrorMessage = $"Payroll for {selectedEmployeeId} already exists for {payrollPeriodString}";
+                isPayrollSaving = false;
+                return;
+            }
+
+            payrollSuccessMessage = $"Payroll saved successfully!";
+            SyncService.NotifyEmployeesUpdated();
+            
+            await Task.Delay(1500);
+            ClosePayrollModal();
+            await LoadPayrolls();
+        }
+        catch (Exception ex)
+        {
+            payrollErrorMessage = $"Error saving payroll: {ex.Message}";
+            Console.WriteLine($"[PAYROLL_PAGE] Error: {ex}");
+        }
+        finally
+        {
+            isPayrollSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenBatchGenerationModal()
+    {
+        showBatchGenerationModal = true;
+        batchPayrollPeriod = DateTime.Now.ToString("yyyy-MM");
+        selectedEmployeesForBatch.Clear();
+        batchSuccessMessage = "";
+        batchErrorMessage = "";
+        
+        // Reload employees to ensure fresh data
+        if (employees.Count == 0)
+        {
+            Console.WriteLine("[PAYROLL_PAGE] Employees list empty, reloading...");
+            await LoadEmployees();
+        }
+        
+        StateHasChanged();
+    }
+
+    private void CloseBatchGenerationModal()
+    {
+        showBatchGenerationModal = false;
+        selectedEmployeesForBatch.Clear();
+        batchSuccessMessage = "";
+        batchErrorMessage = "";
+        StateHasChanged();
+    }
+
+    private void SelectAllEmployees(bool selectAll)
+    {
+        if (selectAll)
+        {
+            selectedEmployeesForBatch = employees.Select(e => e.EmployeeId).ToList();
+        }
+        else
+        {
+            selectedEmployeesForBatch.Clear();
+        }
+        StateHasChanged();
+    }
+
+    private void ToggleEmployeeSelection(string employeeId, bool isSelected)
+    {
+        if (isSelected)
+        {
+            if (!selectedEmployeesForBatch.Contains(employeeId))
+            {
+                selectedEmployeesForBatch.Add(employeeId);
+            }
+        }
+        else
+        {
+            selectedEmployeesForBatch.Remove(employeeId);
+        }
+        StateHasChanged();
+    }
+
+    private async Task ExecuteBatchGeneration()
+    {
+        if (selectedEmployeesForBatch.Count == 0)
+        {
+            batchErrorMessage = "Please select at least one employee";
+            return;
+        }
+
+        isBatchGenerating = true;
+        batchErrorMessage = "";
+        batchSuccessMessage = "";
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Starting batch generation for {selectedEmployeesForBatch.Count} employees for period {batchPayrollPeriod}");
+            
+            int successCount = 0;
+            int skipCount = 0;
+            int errorCount = 0;
+
+            foreach (var employeeId in selectedEmployeesForBatch)
+            {
+                try
+                {
+                    var employee = employees.FirstOrDefault(e => e.EmployeeId == employeeId);
+                    if (employee == null)
+                    {
+                        errorCount++;
+                        continue;
+                    }
+
+                    // Check if payroll already exists for this period
+                    var existingPayroll = payrolls.FirstOrDefault(p => p.EmployeeId == employeeId && p.PayrollPeriod == batchPayrollPeriod);
+                    if (existingPayroll != null)
+                    {
+                        skipCount++;
+                        Console.WriteLine($"[PAYROLL_PAGE] Skipping {employee.FirstName} {employee.LastName} - payroll already exists for {batchPayrollPeriod}");
+                        continue;
+                    }
+
+                    // Get latest payroll salary or use position-based salary
+                    var latestPayroll = payrolls
+                        .Where(p => p.EmployeeId == employeeId)
+                        .OrderByDescending(p => p.PayrollPeriod)
+                        .FirstOrDefault();
+
+                    decimal salary = latestPayroll?.BasicSalary ?? GetBasicSalaryByPosition(employee.Position ?? "");
+                    decimal allowance = salary * 0.10m;
+
+                    // Calculate government deductions
+                    decimal sss = Math.Round(salary * SSS_RATE, 2);
+                    decimal philhealth = Math.Round(salary * PHILHEALTH_RATE, 2);
+                    decimal pagibig = Math.Round(salary * PAGIBIG_RATE, 2);
+                    
+                    // Calculate income tax (progressive)
+                    decimal annualSalary = salary * 12;
+                    decimal monthlyTax = CalculateIncomeTax(annualSalary);
+                    
+                    decimal totalDeductions = sss + philhealth + pagibig;
+
+                    var newPayroll = new ASD.Models.Payroll
+                    {
+                        EmployeeId = employeeId,
+                        EmployeeName = $"{employee.FirstName} {employee.LastName}",
+                        PayrollPeriod = batchPayrollPeriod,
+                        BasicSalary = salary,
+                        Allowances = allowance,
+                        Deductions = totalDeductions,
+                        Tax = monthlyTax,
+                        NetSalary = salary + allowance - totalDeductions - monthlyTax,
+                        Status = "Pending",
+                        Remarks = "Auto-generated with tax & insurance",
+                        CreatedDate = DateTime.Now
+                    };
+
+                    var result = await PayrollService.CreatePayrollAsync(newPayroll);
+                    if (result != null)
+                    {
+                        // Auto-create deduction records for tracking
+                        await CreateDeductionRecord(employeeId, $"{employee.FirstName} {employee.LastName}", "SSS", sss, batchPayrollPeriod);
+                        await CreateDeductionRecord(employeeId, $"{employee.FirstName} {employee.LastName}", "PhilHealth", philhealth, batchPayrollPeriod);
+                        await CreateDeductionRecord(employeeId, $"{employee.FirstName} {employee.LastName}", "Pag-IBIG", pagibig, batchPayrollPeriod);
+                        if (monthlyTax > 0)
+                        {
+                            await CreateDeductionRecord(employeeId, $"{employee.FirstName} {employee.LastName}", "Income Tax", monthlyTax, batchPayrollPeriod);
+                        }
+                        
+                        successCount++;
+                        Console.WriteLine($"[PAYROLL_PAGE] Successfully generated payroll with auto-deductions for {employee.FirstName} {employee.LastName}");
+                    }
+                    else
+                    {
+                        skipCount++;
+                        Console.WriteLine($"[PAYROLL_PAGE] Payroll already exists for {employee.FirstName} {employee.LastName}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errorCount++;
+                    Console.WriteLine($"[PAYROLL_PAGE] Error generating payroll for {employeeId}: {ex.Message}");
+                }
+            }
+
+            batchSuccessMessage = $"✅ Batch generation completed! Success: {successCount}, Skipped: {skipCount}, Errors: {errorCount}";
+            Console.WriteLine($"[PAYROLL_PAGE] Batch generation completed - Success: {successCount}, Skipped: {skipCount}, Errors: {errorCount}");
+            
+            // Reload payroll list first
+            await LoadPayrolls();
+            
+            // Clear selections for next use
+            selectedEmployeesForBatch.Clear();
+            
+            // Keep modal open to show success message
+            // User can manually close or it will auto-close after 5 seconds
+            StateHasChanged();
+            await Task.Delay(5000);
+            
+            if (!string.IsNullOrEmpty(batchSuccessMessage))
+            {
+                CloseBatchGenerationModal();
+                SyncService.NotifyEmployeesUpdated();
+            }
+        }
+        catch (Exception ex)
+        {
+            batchErrorMessage = $"Error during batch generation: {ex.Message}";
+            Console.WriteLine($"[PAYROLL_PAGE] Batch generation error: {ex.Message}");
+        }
+        finally
+        {
+            isBatchGenerating = false;
+            StateHasChanged();
+        }
+    }
+
+    // Batch calculation preview methods
+    private decimal GetBatchTotalBasicSalary()
+    {
+        decimal total = 0;
+        foreach (var empId in selectedEmployeesForBatch)
+        {
+            var emp = employees.FirstOrDefault(e => e.EmployeeId == empId);
+            if (emp != null)
+            {
+                var latestPayroll = payrolls
+                    .Where(p => p.EmployeeId == empId)
+                    .OrderByDescending(p => p.PayrollPeriod)
+                    .FirstOrDefault();
+                total += latestPayroll?.BasicSalary ?? GetBasicSalaryByPosition(emp.Position ?? "");
+            }
+        }
+        return total;
+    }
+
+    private decimal GetBatchTotalAllowances()
+    {
+        return GetBatchTotalBasicSalary() * 0.10m;
+    }
+
+    private decimal GetBatchTotalSSS()
+    {
+        return GetBatchTotalBasicSalary() * SSS_RATE;
+    }
+
+    private decimal GetBatchTotalPhilHealth()
+    {
+        return GetBatchTotalBasicSalary() * PHILHEALTH_RATE;
+    }
+
+    private decimal GetBatchTotalPagIBIG()
+    {
+        return GetBatchTotalBasicSalary() * PAGIBIG_RATE;
+    }
+
+    private decimal GetBatchTotalTax()
+    {
+        decimal totalTax = 0;
+        foreach (var empId in selectedEmployeesForBatch)
+        {
+            var emp = employees.FirstOrDefault(e => e.EmployeeId == empId);
+            if (emp != null)
+            {
+                var latestPayroll = payrolls
+                    .Where(p => p.EmployeeId == empId)
+                    .OrderByDescending(p => p.PayrollPeriod)
+                    .FirstOrDefault();
+                decimal salary = latestPayroll?.BasicSalary ?? GetBasicSalaryByPosition(emp.Position ?? "");
+                decimal annualSalary = salary * 12;
+                totalTax += CalculateIncomeTax(annualSalary);
+            }
+        }
+        return totalTax;
+    }
+
+    private decimal GetBatchGrossPay()
+    {
+        return GetBatchTotalBasicSalary() + GetBatchTotalAllowances();
+    }
+
+    private decimal GetBatchNetPay()
+    {
+        return GetBatchGrossPay() - GetBatchTotalSSS() - GetBatchTotalPhilHealth() - GetBatchTotalPagIBIG() - GetBatchTotalTax();
+    }
+
+    /// <summary>
+    /// Helper method to create deduction records for tracking
+    /// </summary>
+    private async Task CreateDeductionRecord(string employeeId, string employeeName, string deductionType, decimal amount, string period)
+    {
+        try
+        {
+            var deduction = new ASD.Models.Deduction
+            {
+                EmployeeId = employeeId,
+                EmployeeName = employeeName,
+                DeductionType = deductionType,
+                Amount = amount,
+                DeductionPeriod = period,
+                Description = $"Auto-generated {deductionType} for {period}",
+                Status = "Active",
+                CreatedDate = DateTime.Now
+            };
+
+            await DeductionService.CreateDeductionAsync(deduction);
+            Console.WriteLine($"[PAYROLL_PAGE] Created {deductionType} deduction record: ₱{amount:F2} for {employeeName}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PAYROLL_PAGE] Error creating {deductionType} deduction record: {ex.Message}");
+        }
+    }
+}

@@ -1,0 +1,214 @@
+@page "/attendance/diagnostics"
+@layout Shared.MainLayout
+@using ASD.Services
+@using ASD.Models
+@inject AttendanceService AttendanceService
+@inject EmployeeService EmployeeService
+
+<PageTitle>Attendance Diagnostics</PageTitle>
+
+<div class="page-header">
+    <h1>Attendance Diagnostics</h1>
+    <p class="text-muted">Debug attendance recording issues</p>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Database Status</h5>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-primary mb-2" @onclick="CheckDatabaseConnection">
+                    <i class="fas fa-database me-2"></i> Check Connection
+                </button>
+                <button class="btn btn-info mb-2" @onclick="CountRecords">
+                    <i class="fas fa-list me-2"></i> Count Records
+                </button>
+                <button class="btn btn-warning mb-2" @onclick="ShowAllRecords">
+                    <i class="fas fa-eye me-2"></i> Show All Records
+                </button>
+                <button class="btn btn-danger mb-2" @onclick="ClearAllRecords">
+                    <i class="fas fa-trash me-2"></i> Clear All Records
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Employees</h5>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-primary mb-2" @onclick="CountEmployees">
+                    <i class="fas fa-users me-2"></i> Count Employees
+                </button>
+                <button class="btn btn-info mb-2" @onclick="ShowEmployees">
+                    <i class="fas fa-list me-2"></i> Show Employees
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(diagnosticMessage))
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @((MarkupString)diagnosticMessage)
+        <button type="button" class="btn-close" @onclick="@(() => diagnosticMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (recordsList.Count > 0)
+{
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Attendance Records (@recordsList.Count)</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Employee ID</th>
+                            <th>Date</th>
+                            <th>Time In</th>
+                            <th>Time Out</th>
+                            <th>Status</th>
+                            <th>Late</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var record in recordsList)
+                        {
+                            <tr>
+                                <td>@record.AttendanceId</td>
+                                <td>@record.EmployeeId</td>
+                                <td>@(record.AttendanceDate?.ToString("yyyy-MM-dd") ?? "N/A")</td>
+                                <td>@record.TimeIn</td>
+                                <td>@record.TimeOut</td>
+                                <td>@record.Status</td>
+                                <td>@(record.IsLate ? $"{record.LateMinutes} min" : "No")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@if (employeesList.Count > 0)
+{
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0">Employees (@employeesList.Count)</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Employee ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var emp in employeesList)
+                        {
+                            <tr>
+                                <td>@emp.Id</td>
+                                <td>@emp.EmployeeId</td>
+                                <td>@emp.FirstName @emp.LastName</td>
+                                <td>@emp.Email</td>
+                                <td>@emp.Department</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string diagnosticMessage = "";
+    private List<AttendanceRecord> recordsList = new();
+    private List<Employee> employeesList = new();
+
+    private async Task CheckDatabaseConnection()
+    {
+        try
+        {
+            var records = await AttendanceService.GetAllAttendanceAsync();
+            diagnosticMessage = $"<strong>✅ Database Connection OK</strong><br/>Successfully queried database. Total records: {records.Count}";
+        }
+        catch (Exception ex)
+        {
+            diagnosticMessage = $"<strong>❌ Database Connection Failed</strong><br/>{ex.Message}";
+        }
+    }
+
+    private async Task CountRecords()
+    {
+        try
+        {
+            var records = await AttendanceService.GetAllAttendanceAsync();
+            diagnosticMessage = $"<strong>Total Attendance Records:</strong> {records.Count}";
+        }
+        catch (Exception ex)
+        {
+            diagnosticMessage = $"<strong>Error:</strong> {ex.Message}";
+        }
+    }
+
+    private async Task ShowAllRecords()
+    {
+        try
+        {
+            recordsList = await AttendanceService.GetAllAttendanceAsync();
+            diagnosticMessage = $"<strong>Loaded {recordsList.Count} records</strong>";
+        }
+        catch (Exception ex)
+        {
+            diagnosticMessage = $"<strong>Error:</strong> {ex.Message}";
+        }
+    }
+
+    private Task ClearAllRecords()
+    {
+        diagnosticMessage = "<strong>⚠️ Clear function not implemented yet</strong>";
+        return Task.CompletedTask;
+    }
+
+    private async Task CountEmployees()
+    {
+        try
+        {
+            var employees = await EmployeeService.GetAllEmployeesAsync();
+            diagnosticMessage = $"<strong>Total Employees:</strong> {employees.Count}";
+        }
+        catch (Exception ex)
+        {
+            diagnosticMessage = $"<strong>Error:</strong> {ex.Message}";
+        }
+    }
+
+    private async Task ShowEmployees()
+    {
+        try
+        {
+            employeesList = await EmployeeService.GetAllEmployeesAsync();
+            diagnosticMessage = $"<strong>Loaded {employeesList.Count} employees</strong>";
+        }
+        catch (Exception ex)
+        {
+            diagnosticMessage = $"<strong>Error:</strong> {ex.Message}";
+        }
+    }
+}

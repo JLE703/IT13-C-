@@ -1,0 +1,798 @@
+@page "/cashier/reconciliation"
+@using ASD.Services
+@using ASD.Models
+@inject CashierReconciliationService ReconciliationService
+@inject CashierService CashierService
+@inject SyncService SyncService
+@inject IJSRuntime JSRuntime
+
+@implements IAsyncDisposable
+
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        color: #fff;
+        font-size: 2rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .page-header p {
+        color: #adb5bd;
+        font-size: 0.95rem;
+    }
+
+    .card {
+        background-color: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-header {
+        background-color: #222;
+        border-bottom: 1px solid #333;
+        padding: 1.5rem;
+    }
+
+    .card-header h5 {
+        color: #fff;
+        margin: 0;
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .table {
+        color: #fff;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        background-color: #222;
+        border-bottom: 2px solid #444;
+        color: #adb5bd;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        padding: 1rem;
+    }
+
+    .table tbody td {
+        border-bottom: 1px solid #333;
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background-color: #222;
+    }
+
+    .btn {
+        border-radius: 6px;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
+
+    .btn-primary {
+        background-color: #0d6efd;
+        border: none;
+        color: #fff;
+    }
+
+    .btn-primary:hover {
+        background-color: #0b5ed7;
+    }
+
+    .btn-sm {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.85rem;
+    }
+
+    .btn-danger {
+        background-color: #dc3545;
+        border: none;
+        color: #fff;
+    }
+
+    .btn-danger:hover {
+        background-color: #c82333;
+    }
+
+    .badge {
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .badge-success {
+        background-color: #198754;
+        color: #fff;
+    }
+
+    .badge-danger {
+        background-color: #dc3545;
+        color: #fff;
+    }
+
+    .badge-warning {
+        background-color: #ffc107;
+        color: #000;
+    }
+
+    .spinner-border {
+        color: #0d6efd;
+    }
+
+    .alert {
+        border-radius: 6px;
+        border: none;
+        padding: 1rem;
+    }
+
+    .alert-info {
+        background-color: #0d3b66;
+        color: #cfe2ff;
+    }
+
+    .alert-success {
+        background-color: #0f3622;
+        color: #d1e7dd;
+    }
+
+    .alert-danger {
+        background-color: #3d1f1f;
+        color: #f8d7da;
+    }
+
+    .d-flex {
+        display: flex;
+    }
+
+    .justify-content-between {
+        justify-content: space-between;
+    }
+
+    .align-items-center {
+        align-items: center;
+    }
+
+    .gap-2 {
+        gap: 0.5rem;
+    }
+
+    .mb-4 {
+        margin-bottom: 1.5rem;
+    }
+
+    .me-2 {
+        margin-right: 0.5rem;
+    }
+
+    .mt-3 {
+        margin-top: 1rem;
+    }
+
+    .py-5 {
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .text-muted {
+        color: #adb5bd;
+    }
+
+    .form-control {
+        background-color: #222;
+        border: 1px solid #444;
+        color: #fff;
+        border-radius: 6px;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .form-control::placeholder {
+        color: #666;
+    }
+
+    .form-control:focus {
+        background-color: #222;
+        border-color: #0d6efd;
+        color: #fff;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .modal-content {
+        background-color: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        max-width: 600px;
+        width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        background-color: #222;
+        border-bottom: 1px solid #333;
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-title {
+        color: #fff;
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .btn-close {
+        background: none;
+        border: none;
+        color: #adb5bd;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+
+    .btn-close:hover {
+        color: #fff;
+    }
+
+    .modal-body {
+        padding: 1.5rem;
+    }
+
+    .modal-footer {
+        background-color: #222;
+        border-top: 1px solid #333;
+        padding: 1rem 1.5rem;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    .form-label {
+        color: #fff;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-select {
+        background-color: #222;
+        border: 1px solid #444;
+        color: #fff;
+        border-radius: 6px;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .form-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+
+    .form-select option {
+        background-color: #222;
+        color: #fff;
+    }
+
+    .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    .col-md-6 {
+        grid-column: span 1;
+    }
+
+    .spinner-border-sm {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    .mb-3 {
+        margin-bottom: 1rem;
+    }
+
+    .summary-box {
+        background-color: #222;
+        border: 1px solid #333;
+        border-radius: 6px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #333;
+    }
+
+    .summary-row:last-child {
+        border-bottom: none;
+    }
+
+    .summary-label {
+        color: #adb5bd;
+    }
+
+    .summary-value {
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .variance-positive {
+        color: #198754;
+    }
+
+    .variance-negative {
+        color: #dc3545;
+    }
+</style>
+
+<div class="page-header">
+    <h1>Daily Reconciliation</h1>
+    <p class="text-muted">Manage daily cashier account reconciliation</p>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex gap-2" style="flex: 1;">
+        <select class="form-select" style="max-width: 300px;" @onchange="@((ChangeEventArgs e) => { selectedCashierId = int.TryParse(e.Value?.ToString() ?? "0", out var id) ? id : 0; FilterReconciliations(); })">
+            <option value="0">All Cashiers</option>
+            @foreach (var cashier in cashiers)
+            {
+                <option value="@cashier.Id">@cashier.FirstName @cashier.LastName</option>
+            }
+        </select>
+    </div>
+    <button class="btn btn-primary" @onclick="OpenAddModal">
+        <i class="fas fa-plus me-2"></i> New Reconciliation
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Reconciliation Records</h5>
+    </div>
+    <div class="card-body">
+        @if (isLoading)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">Loading reconciliations...</p>
+            </div>
+        }
+        else if (filteredReconciliations.Count == 0)
+        {
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle me-2"></i> No reconciliation records found.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Cashier</th>
+                            <th>Opening Balance</th>
+                            <th>Cash In</th>
+                            <th>Cash Out</th>
+                            <th>Expected Balance</th>
+                            <th>Actual Balance</th>
+                            <th>Variance</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var recon in filteredReconciliations)
+                        {
+                            <tr>
+                                <td>@recon.ReconciliationDate.ToString("MMM dd, yyyy")</td>
+                                <td>@recon.CashierName</td>
+                                <td>₱@recon.OpeningBalance.ToString("F2")</td>
+                                <td style="color: #198754;">+₱@recon.TotalCashIn.ToString("F2")</td>
+                                <td style="color: #dc3545;">-₱@recon.TotalCashOut.ToString("F2")</td>
+                                <td><strong>₱@recon.ExpectedBalance.ToString("F2")</strong></td>
+                                <td><strong>₱@recon.ActualBalance.ToString("F2")</strong></td>
+                                <td>
+                                    @if (recon.Variance == 0)
+                                    {
+                                        <span class="variance-positive">₱0.00</span>
+                                    }
+                                    else if (recon.Variance > 0)
+                                    {
+                                        <span class="variance-positive">+₱@recon.Variance.ToString("F2")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="variance-negative">-₱@Math.Abs(recon.Variance).ToString("F2")</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (recon.Status == "Balanced")
+                                    {
+                                        <span class="badge badge-success">Balanced</span>
+                                    }
+                                    else if (recon.Status == "Discrepancy")
+                                    {
+                                        <span class="badge badge-danger">Discrepancy</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">Pending</span>
+                                    }
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" @onclick="@(() => OpenViewModal(recon.Id))">
+                                        <i class="fas fa-eye"></i> View
+                                    </button>
+                                    <button class="btn btn-sm btn-warning" @onclick="@(() => ArchiveReconciliation(recon.Id))">
+                                        <i class="fas fa-archive"></i> Archive
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success mt-3" role="alert">
+        <i class="fas fa-check-circle me-2"></i> @successMessage
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger mt-3" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i> @errorMessage
+    </div>
+}
+
+<!-- Reconciliation Modal -->
+@if (showModal)
+{
+    <div class="modal-overlay" @onclick="CloseModal">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h5 class="modal-title">@(isViewing ? "View Reconciliation" : "Daily Reconciliation")</h5>
+                <button type="button" class="btn-close" @onclick="CloseModal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group mb-3">
+                    <label class="form-label">Cashier</label>
+                    <select class="form-select" @bind="modalReconciliation.CashierId" disabled="@isViewing">
+                        <option value="0">Select a cashier</option>
+                        @foreach (var cashier in cashiers)
+                        {
+                            <option value="@cashier.Id">@cashier.FirstName @cashier.LastName</option>
+                        }
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Reconciliation Date</label>
+                            <input type="date" class="form-control" @bind="modalReconciliation.ReconciliationDate" disabled="@isViewing">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Opening Balance (₱)</label>
+                            <input type="number" class="form-control" @bind="modalReconciliation.OpeningBalance" placeholder="0.00" step="0.01" disabled="@isViewing">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="summary-box">
+                    <h6 style="color: #fff; margin-bottom: 1rem;">Account Summary</h6>
+                    <div class="summary-row">
+                        <span class="summary-label">Opening Balance</span>
+                        <span class="summary-value">₱@modalReconciliation.OpeningBalance.ToString("F2")</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Total Cash In</span>
+                        <span class="summary-value" style="color: #198754;">+₱@modalReconciliation.TotalCashIn.ToString("F2")</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Total Cash Out</span>
+                        <span class="summary-value" style="color: #dc3545;">-₱@modalReconciliation.TotalCashOut.ToString("F2")</span>
+                    </div>
+                    <div class="summary-row" style="border-top: 2px solid #444; padding-top: 1rem; margin-top: 1rem;">
+                        <span class="summary-label"><strong>Expected Balance</strong></span>
+                        <span class="summary-value"><strong>₱@modalReconciliation.ExpectedBalance.ToString("F2")</strong></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Actual Balance (₱)</label>
+                            <input type="number" class="form-control" @bind="modalReconciliation.ActualBalance" placeholder="0.00" step="0.01" disabled="@isViewing">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Variance</label>
+                            <input type="text" class="form-control" value="@(modalReconciliation.Variance == 0 ? "₱0.00 (Balanced)" : (modalReconciliation.Variance > 0 ? "+₱" + modalReconciliation.Variance.ToString("F2") : "-₱" + Math.Abs(modalReconciliation.Variance).ToString("F2")))" disabled style="color: @(modalReconciliation.Variance == 0 ? "#198754" : modalReconciliation.Variance > 0 ? "#198754" : "#dc3545");">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group mb-3">
+                    <label class="form-label">Notes</label>
+                    <textarea class="form-control" @bind="modalReconciliation.Notes" placeholder="Additional notes..." rows="2" disabled="@isViewing"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="CloseModal">@(isViewing ? "Close" : "Cancel")</button>
+                @if (!isViewing)
+                {
+                    <button type="button" class="btn btn-primary" @onclick="SaveReconciliation" disabled="@isSaving">
+                        @if (isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span>Saving...</span>
+                        }
+                        else
+                        {
+                            <span>Save Reconciliation</span>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<CashierReconciliation> reconciliations = new();
+    private List<CashierReconciliation> filteredReconciliations = new();
+    private List<Cashier> cashiers = new();
+    private int selectedCashierId = 0;
+    private bool isLoading = true;
+    private string successMessage = "";
+    private string errorMessage = "";
+    private bool showModal = false;
+    private bool isViewing = false;
+    private CashierReconciliation modalReconciliation = new();
+    private bool isSaving = false;
+    private DateTime _lastRefreshTime = DateTime.MinValue;
+    private const int REFRESH_DEBOUNCE_MS = 1000;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SyncService.OnEmployeesUpdated += OnDataUpdated;
+        await LoadData();
+    }
+
+    private async void OnDataUpdated(object? sender, EventArgs e)
+    {
+        if ((DateTime.Now - _lastRefreshTime).TotalMilliseconds < REFRESH_DEBOUNCE_MS)
+        {
+            return;
+        }
+
+        _lastRefreshTime = DateTime.Now;
+        Console.WriteLine("[RECONCILIATION_PAGE] Data updated - refreshing");
+        await LoadData();
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        SyncService.OnEmployeesUpdated -= OnDataUpdated;
+        await Task.CompletedTask;
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine("[RECONCILIATION_PAGE] Loading reconciliations and cashiers...");
+            reconciliations = await ReconciliationService.GetAllReconciliationsAsync();
+            cashiers = await CashierService.GetAllCashiersAsync();
+            FilterReconciliations();
+            Console.WriteLine($"[RECONCILIATION_PAGE] Loaded {reconciliations.Count} reconciliations");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[RECONCILIATION_PAGE] Error loading data: {ex.Message}");
+            errorMessage = "Failed to load data";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void FilterReconciliations()
+    {
+        filteredReconciliations = reconciliations
+            .Where(r => selectedCashierId == 0 || r.CashierId == selectedCashierId)
+            .OrderByDescending(r => r.ReconciliationDate)
+            .ToList();
+
+        StateHasChanged();
+    }
+
+    private void OpenAddModal()
+    {
+        Console.WriteLine("[RECONCILIATION_PAGE] Opening add reconciliation modal");
+        isViewing = false;
+        modalReconciliation = new CashierReconciliation { ReconciliationDate = DateTime.Now, Status = "Pending" };
+        showModal = true;
+        StateHasChanged();
+    }
+
+    private void OpenViewModal(int reconciliationId)
+    {
+        Console.WriteLine($"[RECONCILIATION_PAGE] Opening view modal for reconciliation ID: {reconciliationId}");
+        var recon = reconciliations.FirstOrDefault(r => r.Id == reconciliationId);
+        if (recon != null)
+        {
+            isViewing = true;
+            modalReconciliation = new CashierReconciliation
+            {
+                Id = recon.Id,
+                CashierId = recon.CashierId,
+                CashierName = recon.CashierName,
+                ReconciliationDate = recon.ReconciliationDate,
+                OpeningBalance = recon.OpeningBalance,
+                TotalCashIn = recon.TotalCashIn,
+                TotalCashOut = recon.TotalCashOut,
+                ExpectedBalance = recon.ExpectedBalance,
+                ActualBalance = recon.ActualBalance,
+                Variance = recon.Variance,
+                Status = recon.Status,
+                Notes = recon.Notes
+            };
+            showModal = true;
+            StateHasChanged();
+        }
+    }
+
+    private void CloseModal()
+    {
+        Console.WriteLine("[RECONCILIATION_PAGE] Closing modal");
+        showModal = false;
+        modalReconciliation = new();
+        isSaving = false;
+        StateHasChanged();
+    }
+
+    private async Task SaveReconciliation()
+    {
+        if (modalReconciliation.CashierId <= 0)
+        {
+            errorMessage = "Please select a cashier";
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = "";
+        successMessage = "";
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine($"[RECONCILIATION_PAGE] Saving reconciliation");
+
+            var cashier = cashiers.FirstOrDefault(c => c.Id == modalReconciliation.CashierId);
+            if (cashier != null)
+            {
+                modalReconciliation.CashierName = $"{cashier.FirstName} {cashier.LastName}";
+            }
+
+            // Calculate expected balance
+            modalReconciliation.ExpectedBalance = modalReconciliation.OpeningBalance + modalReconciliation.TotalCashIn - modalReconciliation.TotalCashOut;
+            
+            // Calculate variance
+            modalReconciliation.Variance = modalReconciliation.ActualBalance - modalReconciliation.ExpectedBalance;
+            
+            // Determine status
+            modalReconciliation.Status = modalReconciliation.Variance == 0 ? "Balanced" : "Discrepancy";
+
+            var result = await ReconciliationService.CreateReconciliationAsync(modalReconciliation);
+            if (result != null)
+            {
+                successMessage = "Reconciliation saved successfully!";
+                SyncService.NotifyEmployeesUpdated();
+                await Task.Delay(1000);
+                CloseModal();
+                await LoadData();
+            }
+            else
+            {
+                errorMessage = "Failed to save reconciliation";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[RECONCILIATION_PAGE] Error saving reconciliation: {ex.Message}");
+            errorMessage = "Error saving reconciliation";
+        }
+        finally
+        {
+            isSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ArchiveReconciliation(int reconciliationId)
+    {
+        try
+        {
+            Console.WriteLine($"[RECONCILIATION_PAGE] Archiving reconciliation ID: {reconciliationId}");
+
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to archive this reconciliation? This action cannot be undone.");
+            
+            if (!confirmed)
+            {
+                Console.WriteLine($"[RECONCILIATION_PAGE] Archive cancelled by user");
+                return;
+            }
+
+            bool result = await ReconciliationService.DeleteReconciliationAsync(reconciliationId);
+
+            if (result)
+            {
+                Console.WriteLine($"[RECONCILIATION_PAGE] Reconciliation archived successfully");
+                successMessage = "Reconciliation archived successfully";
+                SyncService.NotifyEmployeesUpdated();
+                await LoadData();
+            }
+            else
+            {
+                errorMessage = "Failed to archive reconciliation";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[RECONCILIATION_PAGE] Error archiving reconciliation: {ex.Message}");
+            errorMessage = "Error deleting reconciliation";
+        }
+    }
+}

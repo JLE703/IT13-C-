@@ -1,0 +1,727 @@
+@page "/employee/departments"
+@layout Shared.MainLayout
+@inject ASD.Services.DepartmentService DepartmentService
+@inject ASD.Services.SyncService SyncService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject IRoleAuthorizationService RoleAuthorizationService
+@using ASD.Models
+@using ASD.Services
+
+<style>
+    .modal-backdrop {
+        background-color: rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-content {
+        background: #252d3d;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-header {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+    }
+
+    .modal-body {
+        color: #a0a9c9;
+    }
+
+    .form-label {
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .form-control, .form-select {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+    }
+
+    .form-control:focus, .form-select:focus {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: #7c3aed;
+        color: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(124, 58, 237, 0.25);
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+    }
+
+    .alert-danger {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+    }
+</style>
+
+<PageTitle>Departments</PageTitle>
+
+<style>
+    .table {
+        background: rgba(37, 45, 61, 0.6);
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .table thead {
+        background: rgba(139, 92, 246, 0.1);
+        border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .table th {
+        color: #ffffff;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-size: 0.85rem;
+        padding: 1rem;
+        border: none;
+    }
+
+    .table td {
+        padding: 1rem;
+        border-color: rgba(139, 92, 246, 0.1);
+        vertical-align: middle;
+    }
+
+    .table tbody tr {
+        border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .table tbody tr:hover {
+        background: rgba(139, 92, 246, 0.1);
+    }
+
+    .table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .department-icon {
+        font-size: 1.5rem;
+        min-width: 30px;
+        text-align: center;
+    }
+
+    .department-name {
+        font-weight: 600;
+        font-size: 1rem;
+        color: #ffffff;
+    }
+
+    .department-description {
+        font-size: 0.9rem;
+        color: #a0a9c9;
+        margin-top: 0.25rem;
+    }
+
+    .employee-count-badge {
+        background: rgba(124, 58, 237, 0.2);
+        border: 1px solid rgba(124, 58, 237, 0.4);
+        color: #c4b5fd;
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .btn-department {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+        height: auto;
+        font-weight: 600;
+        margin: 0 0.25rem;
+    }
+
+    .btn-department i {
+        font-size: 0.9rem;
+    }
+
+    .btn-outline-info {
+        border: 1px solid #17a2b8 !important;
+        color: #17a2b8;
+    }
+
+    .btn-outline-info:hover {
+        background: #17a2b8;
+        color: #ffffff;
+    }
+
+    .actions-cell {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: center;
+    }
+</style>
+
+<div class="page-header">
+    <h1 style="font-size: 2.5rem;">Departments</h1>
+    <p class="text-muted" style="font-size: 1.2rem;">Manage company departments and view employees</p>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div></div>
+    @if (canCreate)
+    {
+        <button class="btn btn-primary btn-lg" @onclick="ShowAddDepartment" style="font-size: 1.1rem; padding: 0.75rem 1.5rem;">
+            <i class="fas fa-plus me-2" style="font-size: 1.3rem;"></i> Add Department
+        </button>
+    }
+    else
+    {
+        <button class="btn btn-primary btn-lg" disabled style="font-size: 1.1rem; padding: 0.75rem 1.5rem;" title="SuperAdmin only">
+            <i class="fas fa-plus me-2" style="font-size: 1.3rem;"></i> Add Department
+        </button>
+    }
+</div>
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-3" style="font-size: 1.1rem;">Loading departments...</p>
+    </div>
+}
+else if (departments.Count == 0)
+{
+    <div class="alert alert-info" role="alert">
+        <i class="fas fa-info-circle me-2"></i> No departments found.
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th style="text-align: center; width: 5%;">Icon</th>
+                            <th style="text-align: left; width: 25%;">Department Name</th>
+                            <th style="text-align: left; width: 40%;">Description</th>
+                            <th style="text-align: center; width: 15%;">Total Employees</th>
+                            <th style="text-align: center; width: 15%;">Active Employees</th>
+                            <th style="text-align: center; width: 20%;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var dept in departments)
+                        {
+                            <tr>
+                                <td style="text-align: center;">
+                                    <i class="@dept.Icon department-icon"></i>
+                                </td>
+                                <td style="text-align: left;">
+                                    <div class="department-name">@dept.Name</div>
+                                </td>
+                                <td style="text-align: left;">
+                                    <div class="department-description">@dept.Description</div>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span class="employee-count-badge">@dept.EmployeeCount</span>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span class="employee-count-badge">@dept.ActiveEmployeeCount</span>
+                                </td>
+                                <td style="text-align: center;">
+                                    <div class="actions-cell">
+                                        <button class="btn btn-outline-info btn-sm btn-department" @onclick="@(() => ViewEmployees(dept.Name))" title="View Employees">
+                                            <i class="fas fa-users"></i>
+                                        </button>
+                                        @if (canEdit)
+                                        {
+                                            <button class="btn btn-outline-primary btn-sm btn-department" @onclick="@(() => OpenEditDepartmentModal(dept.Name))" title="Edit Department">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning btn-sm btn-department" @onclick="@(() => ArchiveDepartment(dept.Name))" title="Archive Department">
+                                                <i class="fas fa-archive"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-outline-primary btn-sm btn-department" disabled title="Edit (SuperAdmin only)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-warning btn-sm btn-department" disabled title="Archive (SuperAdmin only)">
+                                                <i class="fas fa-archive"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Add Department Modal -->
+@if (showAddDepartmentModal)
+{
+    <div class="modal d-block" style="background-color: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-building me-2"></i>Add New Department</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CloseAddDepartmentModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(departmentSuccessMessage))
+                    {
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>@departmentSuccessMessage
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(departmentErrorMessage))
+                    {
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle me-2"></i>@departmentErrorMessage
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label">Department Name</label>
+                        <input type="text" class="form-control" @bind="newDepartmentName" placeholder="e.g., IT, HR, Finance">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" @bind="newDepartmentDescription" rows="3" placeholder="Department description..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Available Positions</label>
+                        <textarea class="form-control" @bind="newDepartmentPositions" rows="3" placeholder="Enter positions separated by commas (e.g., Software Developer, Senior Developer, IT Manager)"></textarea>
+                        <small class="text-muted">Separate multiple positions with commas</small>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseAddDepartmentModal">Cancel</button>
+                        <button type="button" class="btn btn-primary" @onclick="SaveNewDepartment" disabled="@isAddingDepartment">
+                            @if (isAddingDepartment)
+                            {
+                                <span><i class="fas fa-spinner fa-spin me-2"></i>Saving...</span>
+                            }
+                            else
+                            {
+                                <span><i class="fas fa-save me-2"></i>Save Department</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Edit Department Modal -->
+@if (showEditDepartmentModal)
+{
+    <div class="modal d-block" style="background-color: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Department</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CloseEditDepartmentModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(editDepartmentSuccessMessage))
+                    {
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>@editDepartmentSuccessMessage
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(editDepartmentErrorMessage))
+                    {
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle me-2"></i>@editDepartmentErrorMessage
+                        </div>
+                    }
+
+                    @if (editingDepartment != null)
+                    {
+                        <div class="form-group mb-3">
+                            <label class="form-label">Department Name</label>
+                            <input type="text" class="form-control" value="@editingDepartment.Name" disabled>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" @bind="editDepartmentDescription" rows="3" placeholder="Enter department description..."></textarea>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Available Positions</label>
+                            <textarea class="form-control" @bind="editDepartmentPositions" rows="3" placeholder="Enter positions separated by commas"></textarea>
+                            <small class="text-muted">Separate multiple positions with commas (e.g., Software Developer, Senior Developer, IT Manager)</small>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Icon</label>
+                            <input type="text" class="form-control" value="@editingDepartment.Icon" disabled>
+                            <small class="text-muted">Icon is auto-assigned based on department name</small>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Employee Count</label>
+                            <input type="text" class="form-control" value="@editingDepartment.ActiveEmployeeCount" disabled>
+                        </div>
+                    }
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseEditDepartmentModal">Cancel</button>
+                        <button type="button" class="btn btn-primary" @onclick="UpdateDepartment" disabled="@isEditingDepartment">
+                            @if (isEditingDepartment)
+                            {
+                                <span><i class="fas fa-spinner fa-spin me-2"></i>Saving...</span>
+                            }
+                            else
+                            {
+                                <span><i class="fas fa-save me-2"></i>Save Changes</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<DepartmentInfo> departments = new();
+    private bool isLoading = true;
+    private bool showAddDepartmentModal = false;
+    private bool isAddingDepartment = false;
+    private bool showEditDepartmentModal = false;
+    private bool isEditingDepartment = false;
+    private DepartmentInfo? editingDepartment = null;
+    private string editDepartmentDescription = "";
+    private string editDepartmentPositions = "";
+    private string editDepartmentSuccessMessage = "";
+    private string editDepartmentErrorMessage = "";
+    private string newDepartmentName = "";
+    private string newDepartmentDescription = "";
+    private string newDepartmentPositions = "";
+    private string departmentSuccessMessage = "";
+    private string departmentErrorMessage = "";
+    private bool canCreate = false;
+    private bool canEdit = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscribe to sync events
+        SyncService.OnEmployeesUpdated += OnEmployeesUpdated;
+        SyncService.OnDepartmentsUpdated += OnDepartmentsUpdated;
+        
+        canCreate = await RoleAuthorizationService.CanCreateAsync();
+        canEdit = await RoleAuthorizationService.CanEditAsync();
+        
+        await LoadDepartments();
+    }
+
+    private DateTime _lastRefreshTime = DateTime.MinValue;
+    private const int REFRESH_DEBOUNCE_MS = 1000; // Debounce refreshes to 1 second
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Don't refresh on every render - only on page return
+        await Task.CompletedTask;
+    }
+
+    private async void OnEmployeesUpdated(object? sender, EventArgs e)
+    {
+        // Debounce rapid refreshes
+        if ((DateTime.Now - _lastRefreshTime).TotalMilliseconds < REFRESH_DEBOUNCE_MS)
+        {
+            Console.WriteLine("[DEPARTMENTS_PAGE] Refresh debounced - too soon");
+            return;
+        }
+
+        _lastRefreshTime = DateTime.Now;
+        Console.WriteLine("[DEPARTMENTS_PAGE] Employees updated - refreshing department employee counts");
+        await LoadDepartments();
+    }
+
+    private async void OnDepartmentsUpdated(object? sender, EventArgs e)
+    {
+        // Debounce rapid refreshes
+        if ((DateTime.Now - _lastRefreshTime).TotalMilliseconds < REFRESH_DEBOUNCE_MS)
+        {
+            Console.WriteLine("[DEPARTMENTS_PAGE] Refresh debounced - too soon");
+            return;
+        }
+
+        _lastRefreshTime = DateTime.Now;
+        Console.WriteLine("[DEPARTMENTS_PAGE] Departments updated - refreshing department list");
+        await LoadDepartments();
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe from events
+        SyncService.OnEmployeesUpdated -= OnEmployeesUpdated;
+        SyncService.OnDepartmentsUpdated -= OnDepartmentsUpdated;
+    }
+
+    private async Task LoadDepartments()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine("[DEPARTMENTS_PAGE] Loading departments using DepartmentService...");
+            
+            // Use DepartmentService to get all departments from database
+            departments = await DepartmentService.GetAllDepartmentsAsync();
+
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Successfully loaded {departments.Count} departments");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Error loading departments: {ex.Message}");
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Stack trace: {ex.StackTrace}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowAddDepartment()
+    {
+        showAddDepartmentModal = true;
+        departmentSuccessMessage = "";
+        departmentErrorMessage = "";
+        StateHasChanged();
+    }
+
+    private void CloseAddDepartmentModal()
+    {
+        showAddDepartmentModal = false;
+        newDepartmentName = "";
+        newDepartmentDescription = "";
+        newDepartmentPositions = "";
+        departmentSuccessMessage = "";
+        departmentErrorMessage = "";
+        StateHasChanged();
+    }
+
+    private async Task SaveNewDepartment()
+    {
+        if (string.IsNullOrEmpty(newDepartmentName))
+        {
+            departmentErrorMessage = "Department Name is required";
+            return;
+        }
+
+        isAddingDepartment = true;
+        departmentErrorMessage = "";
+        departmentSuccessMessage = "";
+
+        try
+        {
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Saving department: {newDepartmentName}");
+            
+            // Determine icon based on department name
+            string icon = GetDepartmentIcon(newDepartmentName);
+            
+            // Save to database using DepartmentService
+            bool result = await DepartmentService.CreateDepartmentAsync(
+                newDepartmentName,
+                newDepartmentDescription,
+                icon,
+                newDepartmentPositions
+            );
+
+            if (!result)
+            {
+                departmentErrorMessage = $"Department '{newDepartmentName}' already exists or failed to create.";
+                isAddingDepartment = false;
+                return;
+            }
+
+            departmentSuccessMessage = $"Department '{newDepartmentName}' added successfully!";
+            
+            // Notify sync service
+            SyncService.NotifyDepartmentsUpdated();
+            
+            // Reset form
+            newDepartmentName = "";
+            newDepartmentDescription = "";
+            newDepartmentPositions = "";
+
+            await Task.Delay(1500);
+            CloseAddDepartmentModal();
+            await LoadDepartments();
+        }
+        catch (Exception ex)
+        {
+            departmentErrorMessage = $"Error saving department: {ex.Message}";
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Error: {ex}");
+        }
+        finally
+        {
+            isAddingDepartment = false;
+            StateHasChanged();
+        }
+    }
+
+    private string GetDepartmentIcon(string departmentName)
+    {
+        return departmentName.ToLower() switch
+        {
+            "it" or "information technology" => "fas fa-laptop",
+            "hr" or "human resources" => "fas fa-users",
+            "finance" => "fas fa-money-bill",
+            "marketing" => "fas fa-bullhorn",
+            "operations" => "fas fa-cogs",
+            "sales" => "fas fa-chart-line",
+            "support" or "customer support" => "fas fa-headset",
+            "management" => "fas fa-user-tie",
+            _ => "fas fa-building"
+        };
+    }
+
+    private void ViewEmployees(string deptName)
+    {
+        Console.WriteLine($"[DEPARTMENTS_PAGE] Viewing employees for department: {deptName}");
+        NavigationManager.NavigateTo($"/employee/records?department={deptName}");
+    }
+
+    private async Task OpenEditDepartmentModal(string deptName)
+    {
+        Console.WriteLine($"[DEPARTMENTS_PAGE] Opening edit modal for department: {deptName}");
+        editingDepartment = departments.FirstOrDefault(d => d.Name == deptName);
+        if (editingDepartment != null)
+        {
+            editDepartmentDescription = editingDepartment.Description ?? "";
+            // Load positions from database
+            var dept = await DepartmentService.GetDepartmentByNameAsync(deptName);
+            editDepartmentPositions = dept?.Positions ?? "";
+        }
+        showEditDepartmentModal = true;
+        editDepartmentSuccessMessage = "";
+        editDepartmentErrorMessage = "";
+        StateHasChanged();
+    }
+
+    private void CloseEditDepartmentModal()
+    {
+        showEditDepartmentModal = false;
+        editingDepartment = null;
+        editDepartmentDescription = "";
+        editDepartmentPositions = "";
+        editDepartmentSuccessMessage = "";
+        editDepartmentErrorMessage = "";
+        StateHasChanged();
+    }
+
+    private async Task UpdateDepartment()
+    {
+        if (editingDepartment == null)
+        {
+            editDepartmentErrorMessage = "Department data is not loaded";
+            return;
+        }
+
+        isEditingDepartment = true;
+        editDepartmentErrorMessage = "";
+        editDepartmentSuccessMessage = "";
+
+        try
+        {
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Updating department: {editingDepartment.Name}");
+            
+            // Update description and positions (name and icon cannot be changed)
+            bool result = await DepartmentService.UpdateDepartmentAsync(
+                editingDepartment.Name,
+                editDepartmentDescription,
+                editingDepartment.Icon,
+                editDepartmentPositions
+            );
+            
+            if (result)
+            {
+                editDepartmentSuccessMessage = $"Department '{editingDepartment.Name}' updated successfully!";
+                SyncService.NotifyDepartmentsUpdated();
+                
+                await Task.Delay(1500);
+                CloseEditDepartmentModal();
+                await LoadDepartments();
+            }
+            else
+            {
+                editDepartmentErrorMessage = "Failed to update department";
+            }
+        }
+        catch (Exception ex)
+        {
+            editDepartmentErrorMessage = $"Error updating department: {ex.Message}";
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Error: {ex}");
+        }
+        finally
+        {
+            isEditingDepartment = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ArchiveDepartment(string deptName)
+    {
+        try
+        {
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Archiving department: {deptName}");
+            
+            // Show confirmation dialog
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to archive the '{deptName}' department? This action cannot be undone.");
+            
+            if (!confirmed)
+            {
+                Console.WriteLine($"[DEPARTMENTS_PAGE] Archive cancelled by user");
+                return;
+            }
+
+            // Archive from database using DepartmentService
+            bool result = await DepartmentService.DeleteDepartmentAsync(deptName);
+            
+            if (result)
+            {
+                Console.WriteLine($"[DEPARTMENTS_PAGE] Department archived successfully: {deptName}");
+                
+                // Remove from local list
+                var dept = departments.FirstOrDefault(d => d.Name == deptName);
+                if (dept != null)
+                {
+                    departments.Remove(dept);
+                    departmentSuccessMessage = $"Department '{deptName}' archived successfully";
+                    SyncService.NotifyDepartmentsUpdated();
+                }
+            }
+            else
+            {
+                Console.WriteLine($"[DEPARTMENTS_PAGE] Failed to archive department: {deptName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Error archiving department: {ex.Message}");
+            Console.WriteLine($"[DEPARTMENTS_PAGE] Stack trace: {ex.StackTrace}");
+        }
+    }
+}

@@ -1,0 +1,19 @@
+-- Check what tables exist in the database
+SELECT TABLE_NAME 
+FROM INFORMATION_SCHEMA.TABLES 
+WHERE TABLE_TYPE = 'BASE TABLE'
+ORDER BY TABLE_NAME;
+
+-- Check if Payrolls table exists
+SELECT * FROM INFORMATION_SCHEMA.TABLES 
+WHERE TABLE_NAME = 'Payrolls';
+
+-- Check if Employee table exists (might be singular)
+SELECT * FROM INFORMATION_SCHEMA.TABLES 
+WHERE TABLE_NAME LIKE '%mployee%';
+
+-- List all columns in Payrolls table
+SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_NAME = 'Payrolls'
+ORDER BY ORDINAL_POSITION;

@@ -1,0 +1,227 @@
+@inherits LayoutComponentBase
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject ASD.Services.IAuthenticationService AuthenticationService
+@inject ASD.Services.CustomAuthenticationStateProvider AuthStateProvider
+
+<link href="css/modern-theme.css" rel="stylesheet" />
+
+<style>
+    .btn-logout {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        background: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        font-size: 0.95rem;
+    }
+
+    .btn-logout:hover {
+        background: #dc2626;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-logout:active {
+        transform: translateY(0);
+    }
+</style>
+
+<div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar @(isSidebarOpen ? "open" : "closed")">
+        <div class="sidebar-header">
+            <div class="logo-section">
+                <img src="images/Dashboard.png" alt="EMIS Logo" class="logo-image" />
+                <span class="logo-text">EMIS</span>
+            </div>
+            <button class="btn-close-sidebar d-md-none" @onclick="ToggleSidebar">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <!-- My Dashboard -->
+            <div class="nav-section">
+                <a href="/employee-dashboard" class="nav-item @(IsActive("/employee-dashboard") ? "active" : "")">
+                    <i class="fas fa-home"></i>
+                    <span>My Dashboard</span>
+                </a>
+            </div>
+
+            <!-- Attendance Section -->
+            <div class="nav-section">
+                <a href="/employee/attendance" class="nav-item @(IsActive("/employee/attendance") ? "active" : "")">
+                    <i class="fas fa-calendar-check"></i>
+                    <span>Attendance Records</span>
+                </a>
+            </div>
+
+            <!-- Time Clock Section -->
+            <div class="nav-section">
+                <a href="/employee/timeclock" class="nav-item @(IsActive("/employee/timeclock") ? "active" : "")">
+                    <i class="fas fa-clock"></i>
+                    <span>Time Clock</span>
+                </a>
+            </div>
+
+            <!-- Leave Section -->
+            <div class="nav-section">
+                <a href="/employee/leave" class="nav-item @(IsActive("/employee/leave") ? "active" : "")">
+                    <i class="fas fa-umbrella-beach"></i>
+                    <span>Leave Requests</span>
+                </a>
+            </div>
+
+            <!-- Deductions Section -->
+            <div class="nav-section">
+                <a href="/employee/deductions" class="nav-item @(IsActive("/employee/deductions") ? "active" : "")">
+                    <i class="fas fa-receipt"></i>
+                    <span>My Deductions</span>
+                </a>
+            </div>
+
+            <!-- Profile Section -->
+            <div class="nav-section">
+                <a href="/employee/profile" class="nav-item @(IsActive("/employee/profile") ? "active" : "")">
+                    <i class="fas fa-user"></i>
+                    <span>My Profile</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="btn-logout" @onclick="HandleLogout" title="Logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Overlay for mobile -->
+    @if (isSidebarOpen && isMobile)
+    {
+        <div class="sidebar-overlay" @onclick="ToggleSidebar"></div>
+    }
+
+    <!-- Main Content -->
+    <div class="main-content @(isSidebarOpen ? "" : "sidebar-closed")">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button class="toggle-sidebar-btn" @onclick="ToggleSidebar" title="Toggle Sidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <div class="top-bar-right">
+                <!-- User Profile Section -->
+                <div class="user-profile-section">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-info-compact">
+                        <div class="user-name-compact">@userName</div>
+                        <div class="user-role-compact">Employee</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content Wrapper -->
+        <main>
+            <div>
+                <!-- Page Content -->
+                @Body
+            </div>
+        </main>
+    </div>
+</div>
+
+@code {
+    private bool isSidebarOpen = true;
+    private bool isMobile = false;
+    private string userName = "Employee";
+    private List<string> expandedGroups = new List<string> { "attendance", "leave" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isMobile = await JSRuntime.InvokeAsync<bool>("isMobileDevice");
+        }
+        catch
+        {
+            isMobile = false;
+        }
+        
+        if (isMobile)
+        {
+            isSidebarOpen = false;
+        }
+
+        // Load current user email
+        var userEmail = await AuthenticationService.GetCurrentUserEmailAsync();
+        if (!string.IsNullOrEmpty(userEmail))
+        {
+            userName = userEmail.Split('@')[0]; // Display first part of email as user name
+        }
+    }
+
+    private void ToggleSidebar()
+    {
+        isSidebarOpen = !isSidebarOpen;
+        StateHasChanged();
+    }
+
+    private void ToggleNavGroup(string group)
+    {
+        if (expandedGroups.Contains(group))
+        {
+            expandedGroups.Remove(group);
+        }
+        else
+        {
+            expandedGroups.Add(group);
+        }
+        StateHasChanged();
+    }
+
+    private async Task HandleLogout()
+    {
+        await AuthenticationService.LogoutAsync();
+        await AuthStateProvider.MarkUserAsLoggedOut();
+        NavigationManager.NavigateTo("/login");
+    }
+
+    private bool IsActive(string path)
+    {
+        var currentUri = NavigationManager.Uri;
+        var baseUri = NavigationManager.BaseUri;
+        var relativePath = currentUri.Replace(baseUri, "/");
+        
+        // Remove query string
+        if (relativePath.Contains("?"))
+        {
+            relativePath = relativePath.Substring(0, relativePath.IndexOf("?"));
+        }
+
+        // Exact match for root
+        if (path == "/" && relativePath == "/")
+            return true;
+
+        // Starts with for other paths
+        if (path != "/" && relativePath.StartsWith(path))
+            return true;
+
+        return false;
+    }
+}

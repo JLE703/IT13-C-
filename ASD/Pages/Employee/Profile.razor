@@ -1,0 +1,416 @@
+@page "/employee/profile"
+@layout Shared.EmployeeLayout
+@using ASD.Models
+@using ASD.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject ASD.Services.EmployeeService EmployeeService
+@inject IAuthenticationService AuthenticationService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>My Profile</PageTitle>
+
+<style>
+    :root {
+        --dark-bg: #1a1f2e;
+        --darker-bg: #0f1419;
+        --card-bg: #252d3d;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --accent-purple: #7c3aed;
+        --accent-blue: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+    }
+
+    .page-container {
+        background: linear-gradient(135deg, var(--darker-bg) 0%, var(--dark-bg) 100%);
+        min-height: 100vh;
+        padding: 2.5rem;
+    }
+
+    .page-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 2px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .page-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 0.5rem 0;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .page-subtitle {
+        color: var(--text-secondary);
+        font-size: 1rem;
+    }
+
+    .profile-header {
+        background: linear-gradient(135deg, rgba(37, 45, 61, 0.8) 0%, rgba(25, 32, 45, 0.6) 100%);
+        border-radius: 12px;
+        padding: 2rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        margin-bottom: 2rem;
+        display: flex;
+        gap: 2rem;
+        align-items: center;
+    }
+
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        font-weight: 700;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .profile-info h2 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 0.5rem 0;
+    }
+
+    .profile-info p {
+        color: var(--text-secondary);
+        margin: 0.25rem 0;
+        font-size: 0.95rem;
+    }
+
+    .profile-badges {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .badge {
+        background: rgba(139, 92, 246, 0.2);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        color: #a78bfa;
+        padding: 0.4rem 0.9rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .sections-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    @@media (max-width: 1024px) {
+        .sections-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .section-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .section-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0 0 1.5rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .info-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .info-label {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+    }
+
+    .info-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .info-value.secondary {
+        color: var(--text-secondary);
+        font-weight: 400;
+    }
+
+    .divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.1);
+        margin: 1.5rem 0;
+    }
+
+    .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 0.9rem;
+        background: rgba(16, 185, 129, 0.2);
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #6ee7b7;
+    }
+
+    .status-indicator.inactive {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+    }
+
+    .spinner {
+        border: 4px solid rgba(124, 58, 237, 0.1);
+        border-top: 4px solid var(--accent-purple);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+
+    @@keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: var(--text-secondary);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+</style>
+
+<div class="page-container">
+    @if (isLoading)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 1rem; color: var(--text-secondary);">Loading profile...</p>
+        </div>
+    }
+    else if (employee != null)
+    {
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-user-circle"></i> My Profile
+            </h1>
+            <p class="page-subtitle">View and manage your personal information</p>
+        </div>
+
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="profile-avatar">
+                @GetInitials(employee.FullName)
+            </div>
+            <div class="profile-info">
+                <h2>@employee.FullName</h2>
+                <p><strong>Employee ID:</strong> @employee.EmployeeId</p>
+                <p><strong>Position:</strong> @employee.Position</p>
+                <p><strong>Department:</strong> @employee.Department</p>
+                <div class="profile-badges">
+                    <div class="badge">@employee.EmploymentType</div>
+                    <div class="badge @(employee.IsActive ? "" : "inactive")">
+                        @(employee.IsActive ? "Active" : "Inactive")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Sections -->
+        <div class="sections-grid">
+            <!-- Personal Information -->
+            <div class="section-card">
+                <h3 class="section-title">
+                    <i class="fas fa-id-card"></i> Personal Information
+                </h3>
+                
+                <div class="info-group">
+                    <div class="info-label">Full Name</div>
+                    <div class="info-value">@employee.FullName</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Email Address</div>
+                    <div class="info-value secondary">@employee.Email</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Phone Number</div>
+                    <div class="info-value secondary">@(string.IsNullOrEmpty(employee.Phone) ? "N/A" : employee.Phone)</div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="info-group">
+                    <div class="info-label">Date of Birth</div>
+                    <div class="info-value secondary">@(employee.DateOfBirth?.ToString("MMM dd, yyyy") ?? "N/A")</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Gender</div>
+                    <div class="info-value secondary">@(string.IsNullOrEmpty(employee.Gender) ? "N/A" : employee.Gender)</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Marital Status</div>
+                    <div class="info-value secondary">@(string.IsNullOrEmpty(employee.MaritalStatus) ? "N/A" : employee.MaritalStatus)</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Blood Group</div>
+                    <div class="info-value secondary">@(string.IsNullOrEmpty(employee.BloodGroup) ? "N/A" : employee.BloodGroup)</div>
+                </div>
+            </div>
+
+            <!-- Employment Information -->
+            <div class="section-card">
+                <h3 class="section-title">
+                    <i class="fas fa-briefcase"></i> Employment Information
+                </h3>
+                
+                <div class="info-group">
+                    <div class="info-label">Employee ID</div>
+                    <div class="info-value">@employee.EmployeeId</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Position</div>
+                    <div class="info-value secondary">@employee.Position</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Department</div>
+                    <div class="info-value secondary">@employee.Department</div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="info-group">
+                    <div class="info-label">Employment Type</div>
+                    <div class="info-value secondary">@employee.EmploymentType</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Joining Date</div>
+                    <div class="info-value secondary">@(employee.JoiningDate?.ToString("MMM dd, yyyy") ?? "N/A")</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Manager</div>
+                    <div class="info-value secondary">@(string.IsNullOrEmpty(employee.ManagerName) ? "N/A" : employee.ManagerName)</div>
+                </div>
+
+                <div class="info-group">
+                    <div class="info-label">Status</div>
+                    <div style="margin-top: 0.5rem;">
+                        <span class="status-indicator @(employee.IsActive ? "" : "inactive")">
+                            <span class="status-dot"></span>
+                            @(employee.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="fas fa-user-slash"></i>
+            <p>Profile information not found</p>
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private Employee? employee;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProfileData();
+    }
+
+    private async Task LoadProfileData()
+    {
+        isLoading = true;
+        try
+        {
+            var userEmail = await AuthenticationService.GetCurrentUserEmailAsync();
+            if (!string.IsNullOrEmpty(userEmail))
+            {
+                var employees = await EmployeeService.GetAllEmployeesAsync();
+                employee = employees.FirstOrDefault(e => e.Email == userEmail);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading profile: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetInitials(string fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+            return "?";
+            
+        var names = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (names.Length == 0)
+            return "?";
+            
+        return names.Length > 1 
+            ? $"{names[0][0]}{names[^1][0]}".ToUpper()
+            : names[0].Length > 1 ? names[0][..2].ToUpper() : names[0].ToUpper();
+    }
+}

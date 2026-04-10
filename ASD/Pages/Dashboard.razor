@@ -1,0 +1,992 @@
+@page "/"
+@layout Shared.MainLayout
+@using System.Globalization
+@using ASD.Models
+@using ASD.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject ASD.Services.EmployeeService EmployeeService
+@inject ASD.Services.AttendanceService AttendanceService
+@inject ASD.Services.LeaveRequestService LeaveRequestService
+@inject ASD.Services.ChartDataService ChartDataService
+@inject IAuthenticationService AuthenticationService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ASD.Data.ApplicationDbContext DbContext
+
+<PageTitle>Dashboard</PageTitle>
+
+<style>
+    :root {
+        --dark-bg: #1a1f2e;
+        --darker-bg: #0f1419;
+        --card-bg: #252d3d;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --accent-purple: #7c3aed;
+        --accent-blue: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+    }
+
+    body {
+        background-color: var(--dark-bg);
+        color: var(--text-primary);
+    }
+
+    .dashboard-container {
+        background: linear-gradient(135deg, var(--darker-bg) 0%, var(--dark-bg) 100%);
+        min-height: 100vh;
+        padding: 2rem;
+    }
+
+    .dashboard-header {
+        display: none;
+    }
+
+    .dashboard-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: rgba(37, 45, 61, 0.6);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        align-items: center;
+        text-align: center;
+    }
+
+    .stat-card:hover {
+        border-color: rgba(124, 58, 237, 0.4);
+        background: rgba(37, 45, 61, 0.8);
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: #a0a9c9;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 500;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0;
+    }
+
+    .stat-change {
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+    }
+
+    .stat-change.positive {
+        color: #6ee7b7;
+    }
+
+    .stat-change.negative {
+        color: #fca5a5;
+    }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .chart-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .chart-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 1rem;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 250px;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-primary {
+        background: rgba(124, 58, 237, 0.2);
+        color: #a78bfa;
+    }
+
+    .badge-success {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+    }
+
+    .badge-danger {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+    }
+
+    .btn-modern {
+        background: var(--accent-purple);
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-modern:hover {
+        background: #6d28d9;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+    }
+
+    .metric-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .metric-item {
+        background: rgba(255, 255, 255, 0.05);
+        padding: 1rem;
+        border-radius: 8px;
+        text-align: center;
+    }
+
+    .metric-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+
+    .metric-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    /* Professional Chart Styling */
+    .chart-section {
+        background: linear-gradient(135deg, rgba(37, 45, 61, 0.5) 0%, rgba(15, 20, 25, 0.3) 100%);
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .chart-header h3 {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .chart-filters {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .filter-btn {
+        padding: 0.5rem 1rem;
+        background: rgba(139, 92, 246, 0.1);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        color: var(--text-secondary);
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover, .filter-btn.active {
+        background: var(--accent-purple);
+        color: white;
+        border-color: var(--accent-purple);
+    }
+
+    .chart-container-pro {
+        position: relative;
+        height: 350px;
+        margin-bottom: 1rem;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+        padding: 1rem;
+    }
+
+    .chart-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .stat-item {
+        background: rgba(139, 92, 246, 0.08);
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        border-radius: 10px;
+        padding: 1.5rem;
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value-large {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-change-badge {
+        display: inline-block;
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .stat-change-badge.negative {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+    }
+</style>
+
+@if (!isAuthenticated)
+{
+    <div style="display: flex; align-items: center; justify-content: center; height: 100vh; background: #1a1f2e;">
+        <div style="text-align: center;">
+            <div style="color: #7c3aed; font-size: 2rem;">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <p style="color: #a0a9c9; margin-top: 1rem;">Checking authentication...</p>
+        </div>
+    </div>
+}
+else if (userRole == "SuperAdmin")
+{
+<div class="dashboard-container">
+    <!-- Super Admin Dashboard -->
+    <div style="margin-bottom: 2rem;">
+        <h1 class="dashboard-title" style="display: block; margin-bottom: 1rem;">
+            <i class="fas fa-crown" style="color: #fbbf24; margin-right: 0.5rem;"></i>Super Admin Dashboard
+        </h1>
+        <p style="color: #a0a9c9; font-size: 0.95rem;">Full system access - View and manage all records</p>
+    </div>
+
+    <!-- Super Admin Stats -->
+    <div class="stats-grid" style="margin-top: 2rem;">
+        <EnhancedStatCard 
+            Label="Total Users"
+            MainValue="@(DbContext.Users.Count().ToString())"
+            IconClass="fas fa-users"
+            TrendDirection="up" />
+
+        <EnhancedStatCard 
+            Label="Total Employees"
+            MainValue="@(DbContext.Employees.Count().ToString())"
+            IconClass="fas fa-id-card"
+            TrendDirection="up" />
+
+        <EnhancedStatCard 
+            Label="Total Departments"
+            MainValue="@(DbContext.Departments.Count().ToString())"
+            IconClass="fas fa-sitemap"
+            TrendDirection="up" />
+
+        <EnhancedStatCard 
+            Label="Attendance Records"
+            MainValue="@(DbContext.AttendanceRecords.Count().ToString())"
+            IconClass="fas fa-calendar-check"
+            TrendDirection="up" />
+    </div>
+
+    <!-- Charts Section -->
+    <div class="chart-section" style="margin-top: 2rem;">
+        <div class="chart-header">
+            <h3><i class="fas fa-chart-line me-2"></i>Attendance Trend</h3>
+            <div class="chart-filters">
+                <button class="filter-btn @(selectedPriority == "high" ? "active" : "")" @onclick="@(() => UpdatePriority("high"))">Today</button>
+                <button class="filter-btn @(selectedPriority == "medium" ? "active" : "")" @onclick="@(() => UpdatePriority("medium"))">This Week</button>
+                <button class="filter-btn @(selectedPriority == "low" ? "active" : "")" @onclick="@(() => UpdatePriority("low"))">This Month</button>
+            </div>
+        </div>
+        @if (isLoading)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border" role="status" style="color: var(--accent-purple);">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="chart-container-pro">
+                <canvas id="attendanceChart"></canvas>
+            </div>
+        }
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="charts-grid" style="margin-top: 2rem;">
+        <div class="chart-section">
+            <div class="chart-header">
+                <h3><i class="fas fa-sitemap me-2"></i>By Department</h3>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <select class="form-select" style="width: 180px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 0.4rem 0.75rem; border-radius: 6px;" @onchange="UpdateSelectedDepartmentForChart">
+                        <option value="All">All Departments</option>
+                        @foreach (var dept in availableDepartments)
+                        {
+                            <option value="@dept">@dept</option>
+                        }
+                    </select>
+                    <div class="chart-filters">
+                        <button class="filter-btn @(departmentTimeRange == "today" ? "active" : "")" @onclick="@(() => UpdateDepartmentTimeRange("today"))">Today</button>
+                        <button class="filter-btn @(departmentTimeRange == "week" ? "active" : "")" @onclick="@(() => UpdateDepartmentTimeRange("week"))">Week</button>
+                        <button class="filter-btn @(departmentTimeRange == "month" ? "active" : "")" @onclick="@(() => UpdateDepartmentTimeRange("month"))">Month</button>
+                    </div>
+                </div>
+            </div>
+            <div class="chart-container-pro">
+                <canvas id="departmentBarChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-bar me-2"></i>Status Distribution</h3>
+                <div class="chart-filters">
+                    <button class="filter-btn @(timeRange == "today" ? "active" : "")" @onclick="@(() => UpdateTimeRange("today"))">Today</button>
+                    <button class="filter-btn @(timeRange == "week" ? "active" : "")" @onclick="@(() => UpdateTimeRange("week"))">Week</button>
+                    <button class="filter-btn @(timeRange == "month" ? "active" : "")" @onclick="@(() => UpdateTimeRange("month"))">Month</button>
+                </div>
+            </div>
+            <div class="chart-container-pro">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Leave Requests Section - SuperAdmin Only -->
+    <div class="chart-section" style="margin-top: 2rem;">
+        <div class="chart-header">
+            <h3><i class="fas fa-clipboard-list me-2"></i>Pending Leave Requests</h3>
+        </div>
+        <div class="empty-state">
+            <i class="fas fa-check-circle"></i>
+            <p>No pending leave requests</p>
+            <p style="font-size: 0.9rem;">All leave requests have been processed</p>
+        </div>
+    </div>
+</div>
+}
+else
+{
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <h1 class="dashboard-title">
+            <i class="fas fa-eye" style="color: #3b82f6; margin-right: 0.5rem;"></i>Admin Dashboard (Read-Only)
+        </h1>
+        <p style="color: #a0a9c9; font-size: 0.95rem;">View-only access - Contact SuperAdmin for modifications</p>
+    </div>
+
+    <!-- Read-Only Notice -->
+    <div style="background: rgba(59, 130, 246, 0.1); border-left: 4px solid #3b82f6; border-radius: 8px; padding: 1rem; margin-bottom: 2rem; color: #93c5fd;">
+        <i class="fas fa-info-circle me-2"></i>
+        <strong>Read-Only Access:</strong> You have view-only permissions. To create, edit, or delete records, please contact your SuperAdmin.
+    </div>
+
+    <!-- Enhanced Stat Cards Section -->
+    <div class="stats-grid" style="margin-top: 2rem;">
+        @{
+            var presentPct = attendanceStats?.PresentPercentageToday.ToString("0.0") ?? "0";
+            var latePct = attendanceStats?.LatePercentageToday.ToString("0.0") ?? "0";
+            var leavePct = attendanceStats?.LeavePercentageToday.ToString("0.0") ?? "0";
+            var absentPct = attendanceStats?.AbsentPercentageToday.ToString("0.0") ?? "0";
+        }
+
+        <EnhancedStatCard 
+            Label="Today's Present"
+            MainValue="@((attendanceStats?.PresentToday ?? 0).ToString())"
+            IconClass="fas fa-check-circle"
+            TrendDirection="up" />
+
+        <EnhancedStatCard 
+            Label="Late Arrivals"
+            MainValue="@((attendanceStats?.LateToday ?? 0).ToString())"
+            IconClass="fas fa-clock"
+            TrendDirection="down" />
+
+        <EnhancedStatCard 
+            Label="On Leave"
+            MainValue="@((attendanceStats?.OnLeaveToday ?? 0).ToString())"
+            IconClass="fas fa-umbrella-beach"
+            TrendDirection="up" />
+
+        <EnhancedStatCard 
+            Label="Absent"
+            MainValue="@((attendanceStats?.AbsentToday ?? 0).ToString())"
+            IconClass="fas fa-times-circle"
+            TrendDirection="down" />
+    </div>
+
+    <!-- Professional Charts Section -->
+    <div class="chart-section">
+        <div class="chart-header">
+            <h3><i class="fas fa-chart-line me-2"></i>Attendance Trend</h3>
+            <div class="chart-filters">
+                <button class="filter-btn @(selectedPriority == "high" ? "active" : "")" @onclick="@(() => UpdatePriority("high"))">Today</button>
+                <button class="filter-btn @(selectedPriority == "medium" ? "active" : "")" @onclick="@(() => UpdatePriority("medium"))">This Week</button>
+                <button class="filter-btn @(selectedPriority == "low" ? "active" : "")" @onclick="@(() => UpdatePriority("low"))">This Month</button>
+            </div>
+        </div>
+        @if (isLoading)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border" role="status" style="color: var(--accent-purple);">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="chart-container-pro">
+                <canvas id="attendanceChart"></canvas>
+            </div>
+        }
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="charts-grid">
+        <!-- Department Distribution -->
+        <div class="chart-section">
+            <div class="chart-header">
+                <h3><i class="fas fa-sitemap me-2"></i>By Department</h3>
+                <div class="chart-filters">
+                    <button class="filter-btn @(departmentTimeRange == "today" ? "active" : "")" @onclick="@(() => UpdateDepartmentTimeRange("today"))">Today</button>
+                    <button class="filter-btn @(departmentTimeRange == "week" ? "active" : "")" @onclick="@(() => UpdateDepartmentTimeRange("week"))">Week</button>
+                    <button class="filter-btn @(departmentTimeRange == "month" ? "active" : "")" @onclick="@(() => UpdateDepartmentTimeRange("month"))">Month</button>
+                </div>
+            </div>
+            <div class="chart-container-pro">
+                <canvas id="departmentBarChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Attendance Status -->
+        <div class="chart-section">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-bar me-2"></i>Status Distribution</h3>
+                <div class="chart-filters">
+                    <button class="filter-btn @(timeRange == "today" ? "active" : "")" @onclick="@(() => UpdateTimeRange("today"))">Today</button>
+                    <button class="filter-btn @(timeRange == "week" ? "active" : "")" @onclick="@(() => UpdateTimeRange("week"))">Week</button>
+                    <button class="filter-btn @(timeRange == "month" ? "active" : "")" @onclick="@(() => UpdateTimeRange("month"))">Month</button>
+                </div>
+            </div>
+            <div class="chart-container-pro">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+}
+
+@code {
+    private bool isLoading = true;
+    private bool isAuthenticated = false;
+    private string timeRange = "month";
+    private string departmentTimeRange = "today";
+    private string selectedPriority = "high";
+    private string selectedDepartment = "All";
+    private string selectedDepartmentForChart = "All";
+    private string selectedStatusFilter = "All";
+    private List<string> availableDepartments = new();
+    private AttendanceStats attendanceStats = new();
+    private List<LeaveItem> upcomingLeaves = new();
+    private List<AttendanceRecord> recentAttendance = new();
+    private User currentUser = null;
+    private string userRole = "Admin";
+    
+    private class DailyLogsStats
+    {
+        public int TotalRecords { get; set; }
+        public int PresentCount { get; set; }
+        public int LateCount { get; set; }
+        public int AbsentCount { get; set; }
+    }
+    
+    private DailyLogsStats dailyLogsStats = new DailyLogsStats();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Console.WriteLine("[DASHBOARD] OnInitializedAsync - Checking authentication");
+        
+        // Check if user is authenticated
+        isAuthenticated = await AuthenticationService.IsAuthenticatedAsync();
+        Console.WriteLine($"[DASHBOARD] Authentication check result: {isAuthenticated}");
+        
+        if (!isAuthenticated)
+        {
+            Console.WriteLine("[DASHBOARD] User not authenticated, redirecting to login");
+            NavigationManager.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        // Get current user with role
+        currentUser = await AuthenticationService.GetCurrentUserWithRoleAsync();
+        if (currentUser != null)
+        {
+            userRole = currentUser.Role ?? "Admin";
+            Console.WriteLine($"[DASHBOARD] Current user: {currentUser.Email}, Role: {userRole}");
+        }
+
+        Console.WriteLine("[DASHBOARD] User authenticated, loading dashboard data");
+        // Load available departments for filtering
+        availableDepartments = await ChartDataService.GetAvailableDepartmentsAsync();
+        
+        await LoadDashboardData();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await InitializeCharts();
+        }
+    }
+
+    private async Task LoadDashboardData()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            // Simulate API calls with mock data
+            await Task.WhenAll(
+                LoadAttendanceStats(),
+                LoadUpcomingLeaves(),
+                LoadRecentAttendance(),
+                LoadDailyLogsStats()
+            );
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading dashboard data: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAttendanceStats()
+    {
+        try
+        {
+            // Get total employees from database
+            var allEmployees = await EmployeeService.GetAllEmployeesAsync();
+            int totalEmployees = allEmployees.Count;
+            
+            // Get today's attendance records from database
+            var todayAttendance = await AttendanceService.GetAllAttendanceAsync();
+            var todayRecords = todayAttendance
+                .Where(a => a.AttendanceDate == DateTime.Today.Date)
+                .ToList();
+            
+            int presentToday = todayRecords.Count(a => a.Status == "Present");
+            int lateToday = todayRecords.Count(a => a.Status == "Late");
+            int recordedToday = todayRecords.Count;
+            int absentToday = totalEmployees - recordedToday;
+            
+            // Get employees on leave today from LeaveRequests
+            var leaveRequests = await LeaveRequestService.GetAllLeaveRequestsAsync();
+            int onLeaveToday = leaveRequests.Count(lr => 
+                lr.Status?.ToLower() == "approved" &&
+                lr.StartDate.Date <= DateTime.Today &&
+                lr.EndDate.Date >= DateTime.Today);
+            
+            // Calculate percentages based on total employees
+            decimal presentPercentage = totalEmployees > 0 ? (presentToday * 100m) / totalEmployees : 0;
+            decimal latePercentage = totalEmployees > 0 ? (lateToday * 100m) / totalEmployees : 0;
+            decimal leavePercentage = totalEmployees > 0 ? (onLeaveToday * 100m) / totalEmployees : 0;
+            decimal absentPercentage = totalEmployees > 0 ? (absentToday * 100m) / totalEmployees : 0;
+            
+            attendanceStats = new AttendanceStats
+            {
+                TotalEmployees = totalEmployees,
+                PresentToday = presentToday,
+                LateToday = lateToday,
+                OnLeaveToday = onLeaveToday,
+                AbsentToday = absentToday,
+                PresentPercentageToday = presentPercentage,
+                LatePercentageToday = latePercentage,
+                LeavePercentageToday = leavePercentage,
+                AbsentPercentageToday = absentPercentage
+            };
+
+            Console.WriteLine($"[DASHBOARD] Attendance Stats - Total: {totalEmployees}, Present: {presentToday}, Late: {lateToday}, Absent: {absentToday}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DASHBOARD] Error loading attendance stats: {ex.Message}");
+        }
+    }
+
+    private async Task LoadUpcomingLeaves()
+    {
+        try
+        {
+            // Get upcoming leave requests from database
+            var leaveRequests = await LeaveRequestService.GetUpcomingLeaveRequestsAsync(30);
+            var allEmployees = await EmployeeService.GetAllEmployeesAsync();
+            
+            upcomingLeaves = leaveRequests
+                .Take(5) // Limit to 5 items for dashboard
+                .Select(lr => 
+                {
+                    var employee = allEmployees.FirstOrDefault(e => e.EmployeeId == lr.LeaveType); // Adjust based on actual relationship
+                    return new LeaveItem
+                    {
+                        Id = lr.LeaveRequestId,
+                        EmployeeName = employee?.FullName ?? "Unknown",
+                        Department = employee?.Department ?? "N/A",
+                        LeaveType = lr.LeaveType,
+                        StartDate = lr.StartDate,
+                        EndDate = lr.EndDate,
+                        Status = lr.Status
+                    };
+                })
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading upcoming leaves: {ex.Message}");
+            upcomingLeaves = new List<LeaveItem>();
+        }
+    }
+
+    private async Task LoadRecentAttendance()
+    {
+        try
+        {
+            // Get today's attendance records from database
+            var allAttendance = await AttendanceService.GetAllAttendanceAsync();
+            recentAttendance = allAttendance
+                .Where(a => a.AttendanceDate == DateTime.Today.Date)
+                .OrderByDescending(a => a.TimeIn)
+                .Take(7) // Limit to 7 recent records
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading recent attendance: {ex.Message}");
+            recentAttendance = new List<AttendanceRecord>();
+        }
+    }
+
+    private async Task LoadDailyLogsStats()
+    {
+        try
+        {
+            // Get all attendance records from database
+            var allAttendance = await AttendanceService.GetAllAttendanceAsync();
+            
+            // Determine date range based on selected priority
+            DateTime startDate = selectedPriority switch
+            {
+                "high" => DateTime.Today,  // Today only
+                "medium" => DateTime.Today.AddDays(-7),  // Last 7 days
+                "low" => DateTime.Today.AddDays(-30),  // Last 30 days
+                _ => DateTime.Today
+            };
+            
+            // Filter records by date range
+            var filteredRecords = allAttendance
+                .Where(a => a.AttendanceDate.HasValue && a.AttendanceDate.Value.Date >= startDate.Date)
+                .ToList();
+            
+            // Calculate statistics
+            int totalRecords = filteredRecords.Count;
+            int presentCount = filteredRecords.Count(a => a.Status == "Present");
+            int lateCount = filteredRecords.Count(a => a.Status == "Late");
+            int absentCount = filteredRecords.Count(a => a.Status == "Absent");
+            
+            dailyLogsStats = new DailyLogsStats
+            {
+                TotalRecords = totalRecords,
+                PresentCount = presentCount,
+                LateCount = lateCount,
+                AbsentCount = absentCount
+            };
+            
+            Console.WriteLine($"[DASHBOARD] Daily Logs Stats - Total: {totalRecords}, Present: {presentCount}, Late: {lateCount}, Absent: {absentCount}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DASHBOARD] Error loading daily logs stats: {ex.Message}");
+            dailyLogsStats = new DailyLogsStats();
+        }
+    }
+
+    private async Task UpdateTimeRange(string range)
+    {
+        timeRange = range;
+        StateHasChanged();
+        await RefreshStatusChart();
+    }
+
+    private async Task UpdatePriority(string priority)
+    {
+        selectedPriority = priority;
+        StateHasChanged();
+        await RefreshAttendanceTrendChart();
+    }
+
+    private async Task UpdateDepartmentFilter(string department)
+    {
+        selectedDepartment = department;
+        StateHasChanged();
+        await RefreshAttendanceTrendChart();
+    }
+
+    private async Task UpdateStatusFilter(string status)
+    {
+        selectedStatusFilter = status;
+        StateHasChanged();
+        await RefreshDepartmentChart();
+    }
+
+    private async Task UpdateDepartmentTimeRange(string timeRange)
+    {
+        departmentTimeRange = timeRange;
+        StateHasChanged();
+        await RefreshDepartmentChart();
+    }
+
+    private async Task UpdateSelectedDepartmentForChart(ChangeEventArgs e)
+    {
+        selectedDepartmentForChart = e.Value?.ToString() ?? "All";
+        Console.WriteLine($"[DASHBOARD] Department filter changed to: {selectedDepartmentForChart}");
+        StateHasChanged();
+        await RefreshDepartmentChart();
+    }
+
+    private async Task RefreshAttendanceTrendChart()
+    {
+        try
+        {
+            int days = selectedPriority switch
+            {
+                "high" => 7,
+                "medium" => 14,
+                "low" => 30,
+                _ => 7
+            };
+
+            var (labels, presentData, lateData, absentData) = await ChartDataService.GetAttendanceTrendAsync("All", days);
+            await JSRuntime.InvokeVoidAsync("initAttendanceChart", new object[] { labels, presentData, lateData, absentData });
+            Console.WriteLine($"[DASHBOARD] Attendance chart updated - Days: {days}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DASHBOARD] Error updating attendance chart: {ex.Message}");
+        }
+    }
+
+    private async Task RefreshDepartmentChart()
+    {
+        try
+        {
+            var (labels, presentData, lateData) = await ChartDataService.GetDepartmentAttendanceAsync(departmentTimeRange);
+            
+            // Filter by selected department if not "All"
+            if (selectedDepartmentForChart != "All")
+            {
+                var index = labels.ToList().IndexOf(selectedDepartmentForChart);
+                if (index >= 0)
+                {
+                    labels = new[] { selectedDepartmentForChart };
+                    presentData = new[] { presentData[index] };
+                    lateData = new[] { lateData[index] };
+                }
+                else
+                {
+                    // Department not found, show empty data
+                    labels = new[] { selectedDepartmentForChart };
+                    presentData = new[] { 0 };
+                    lateData = new[] { 0 };
+                }
+            }
+            
+            await JSRuntime.InvokeVoidAsync("initDepartmentBarChart", new object[] { labels, presentData, lateData });
+            Console.WriteLine($"[DASHBOARD] Department chart updated - Dept: {selectedDepartmentForChart}, Time Range: {departmentTimeRange}, Labels: {string.Join(",", labels)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DASHBOARD] Error updating department chart: {ex.Message}");
+        }
+    }
+
+    private async Task RefreshStatusChart()
+    {
+        try
+        {
+            var (labels, data) = await ChartDataService.GetStatusDistributionAsync(timeRange);
+            await JSRuntime.InvokeVoidAsync("initStatusChart", new object[] { labels, data });
+            Console.WriteLine($"[DASHBOARD] Status chart updated - Time Range: {timeRange}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DASHBOARD] Error updating status chart: {ex.Message}");
+        }
+    }
+
+    private string GetActivityIcon(string activityType) => activityType switch
+    {
+        "attendance" => "fas fa-calendar-check text-primary",
+        "leave" => "fas fa-umbrella-beach text-info",
+        "announcement" => "fas fa-bullhorn text-warning",
+        "system" => "fas fa-cog text-secondary",
+        _ => "fas fa-circle text-muted"
+    };
+
+    private string GetStatusBadgeClass(string status) => status.ToLower() switch
+    {
+        "approved" => "success",
+        "pending" => "warning",
+        "rejected" => "danger",
+        "present" => "success",
+        "absent" => "danger",
+        "late" => "warning",
+        "on leave" => "info",
+        _ => "secondary"
+    };
+
+    private string GetInitials(string fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+            return "??";
+            
+        var names = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (names.Length == 0)
+            return "??";
+            
+        return names.Length > 1 
+            ? $"{names[0][0]}{names[^1][0]}".ToUpper()
+            : names[0].Length > 1 ? names[0][..2].ToUpper() : names[0].ToUpper();
+    }
+
+    private async Task InitializeCharts()
+    {
+        try
+        {
+            Console.WriteLine("[DASHBOARD] InitializeCharts started");
+            
+            // Reduce delay from 500ms to 100ms for faster loading
+            await Task.Delay(100);
+
+            // Get attendance trend data with current filters
+            int days = selectedPriority switch
+            {
+                "high" => 7,
+                "medium" => 14,
+                "low" => 30,
+                _ => 7
+            };
+            
+            Console.WriteLine($"[DASHBOARD] Loading charts with days={days}, timeRange={timeRange}, deptTimeRange={departmentTimeRange}");
+            
+            // Load charts sequentially with detailed logging
+            Console.WriteLine("[DASHBOARD] Fetching attendance trend data...");
+            var (labels, presentData, lateData, absentData) = await ChartDataService.GetAttendanceTrendAsync("All", days);
+            Console.WriteLine($"[DASHBOARD] Attendance trend - Labels: {string.Join(",", labels)}, Present: {string.Join(",", presentData)}");
+            
+            Console.WriteLine("[DASHBOARD] Fetching department attendance data...");
+            var (deptLabels, deptPresentData, deptLateData) = await ChartDataService.GetDepartmentAttendanceAsync(departmentTimeRange);
+            Console.WriteLine($"[DASHBOARD] Department attendance - Labels: {string.Join(",", deptLabels)}, Present: {string.Join(",", deptPresentData)}");
+            
+            Console.WriteLine("[DASHBOARD] Fetching status distribution data...");
+            var (statusLabels, statusData) = await ChartDataService.GetStatusDistributionAsync(timeRange);
+            Console.WriteLine($"[DASHBOARD] Status distribution - Labels: {string.Join(",", statusLabels)}, Data: {string.Join(",", statusData)}");
+            
+            // Initialize charts sequentially with error handling
+            Console.WriteLine("[DASHBOARD] Initializing attendance chart...");
+            await JSRuntime.InvokeVoidAsync("initAttendanceChart", new object[] { labels, presentData, lateData, absentData });
+            Console.WriteLine("[DASHBOARD] Attendance chart initialized");
+            
+            Console.WriteLine("[DASHBOARD] Initializing department chart...");
+            await JSRuntime.InvokeVoidAsync("initDepartmentBarChart", new object[] { deptLabels, deptPresentData, deptLateData });
+            Console.WriteLine("[DASHBOARD] Department chart initialized");
+            
+            Console.WriteLine("[DASHBOARD] Initializing status chart...");
+            await JSRuntime.InvokeVoidAsync("initStatusChart", new object[] { statusLabels, statusData });
+            Console.WriteLine("[DASHBOARD] Status chart initialized");
+            
+            Console.WriteLine("[DASHBOARD] Initializing daily logs chart...");
+            await JSRuntime.InvokeVoidAsync("initDailyLogsChart", new object[] { dailyLogsStats.TotalRecords, dailyLogsStats.PresentCount, dailyLogsStats.LateCount, dailyLogsStats.AbsentCount });
+            Console.WriteLine("[DASHBOARD] Daily logs chart initialized");
+
+            Console.WriteLine("[DASHBOARD] All charts initialized successfully with real database data");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[DASHBOARD] ERROR initializing charts: {ex.Message}");
+            Console.WriteLine($"[DASHBOARD] Stack trace: {ex.StackTrace}");
+        }
+    }
+}

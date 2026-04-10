@@ -1,0 +1,65 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using ASD.Services
+@inject NavigationManager NavigationManager
+@inject IAuthenticationService AuthenticationService
+
+@if (isLoading)
+{
+    <div style="display: flex; align-items: center; justify-content: center; height: 100vh; background: #1a1f2e;">
+        <div style="text-align: center;">
+            <div style="color: #7c3aed; font-size: 2rem;">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <p style="color: #a0a9c9; margin-top: 1rem;">Loading...</p>
+        </div>
+    </div>
+}
+else if (isAuthenticated)
+{
+    @ChildContent
+}
+else
+{
+    <div style="display: flex; align-items: center; justify-content: center; height: 100vh; background: #1a1f2e;">
+        <div style="text-align: center;">
+            <h1 style="color: #ffffff; margin-bottom: 1rem;">Access Denied</h1>
+            <p style="color: #a0a9c9; margin-bottom: 2rem;">You need to log in to access this page.</p>
+            <a href="/login" style="background: #7c3aed; color: white; padding: 0.75rem 1.5rem; border-radius: 8px; text-decoration: none; display: inline-block;">Go to Login</a>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool isLoading = true;
+    private bool isAuthenticated = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Console.WriteLine("[PROTECTED_ROUTE] Checking authentication...");
+        isLoading = true;
+        
+        try
+        {
+            isAuthenticated = await AuthenticationService.IsAuthenticatedAsync();
+            Console.WriteLine($"[PROTECTED_ROUTE] Authentication check result: {isAuthenticated}");
+            
+            if (!isAuthenticated)
+            {
+                Console.WriteLine("[PROTECTED_ROUTE] User not authenticated, redirecting to login");
+                NavigationManager.NavigateTo("/login", replace: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PROTECTED_ROUTE] Error checking authentication: {ex.Message}");
+            isAuthenticated = false;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

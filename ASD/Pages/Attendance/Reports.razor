@@ -1,0 +1,455 @@
+@page "/attendance/reports"
+@layout Shared.MainLayout
+@using ASD.Services
+@using ASD.Models
+@using System.Text
+@inject EmployeeService EmployeeService
+@inject AttendanceService AttendanceService
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+
+<PageTitle>Attendance Reports</PageTitle>
+
+<style>
+    @@media print {
+        body {
+            margin: 0;
+            padding: 0;
+        }
+        
+        .page-header,
+        .row.mb-4,
+        .card:not(#reportCard),
+        .card-header:not(#reportCardHeader),
+        .btn,
+        .alert {
+            display: none !important;
+        }
+        
+        #reportCard {
+            border: none;
+            box-shadow: none;
+            page-break-inside: avoid;
+        }
+        
+        #reportCardHeader {
+            display: block;
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            padding: 1rem;
+        }
+        
+        #reportTable {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        
+        #reportTable th,
+        #reportTable td {
+            border: 1px solid #dee2e6;
+            padding: 8px;
+            text-align: left;
+        }
+        
+        #reportTable th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        
+        #reportTable tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        .badge {
+            border: 1px solid #dee2e6;
+            padding: 2px 4px;
+        }
+        
+        @@page {
+            margin: 0.5in;
+        }
+    }
+</style>
+
+<div class="page-header">
+    <h1>Attendance Reports</h1>
+    <p class="text-muted">Generate and view attendance reports</p>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">Total Employees</h6>
+                <h2 class="text-primary">@totalEmployees</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">Present Today</h6>
+                <h2 class="text-success">@presentToday</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">Absent Today</h6>
+                <h2 class="text-danger">@absentToday</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-muted mb-2">On Leave</h6>
+                <h2 class="text-warning">@onLeaveToday</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Generate Report</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <label class="form-label">Report Type</label>
+                <select class="form-select" @bind="selectedReportType">
+                    <option value="daily">Daily Report</option>
+                    <option value="weekly">Weekly Report</option>
+                    <option value="monthly">Monthly Report</option>
+                    <option value="custom">Custom Range</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Department</label>
+                <select class="form-select" @bind="selectedDepartment">
+                    <option value="">All Departments</option>
+                    <option value="IT">IT</option>
+                    <option value="HR">HR</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Marketing">Marketing</option>
+                    <option value="Operations">Operations</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Start Date</label>
+                <input type="date" class="form-control" @bind="selectedStartDate">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <button class="btn btn-primary w-100" @onclick="GenerateReport" disabled="@isGenerating">
+                    @if (isGenerating)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        <span>Generating...</span>
+                    }
+                    else
+                    {
+                        <i class="fas fa-download me-2"></i>
+                        <span>Generate</span>
+                    }
+                </button>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(reportMessage))
+        {
+            <div class="alert alert-info mt-3" role="alert">
+                @reportMessage
+            </div>
+        }
+    </div>
+</div>
+
+@if (reportData != null && reportData.Count > 0)
+{
+    <div class="card mt-4" id="reportCard">
+        <div class="card-header" id="reportCardHeader">
+            <h5 class="mb-0">
+                <i class="fas fa-file-alt me-2"></i>Attendance Report
+                @if (!string.IsNullOrEmpty(selectedReportType))
+                {
+                    <span class="text-muted" style="font-size: 0.9rem;">
+                        - @(selectedReportType switch 
+                        {
+                            "daily" => "Daily Report",
+                            "weekly" => "Weekly Report",
+                            "monthly" => "Monthly Report",
+                            "custom" => "Custom Range Report",
+                            _ => "Report"
+                        })
+                        @if (!string.IsNullOrEmpty(selectedDepartment))
+                        {
+                            <span>(@selectedDepartment)</span>
+                        }
+                        - Generated: @DateTime.Now.ToString("MMM dd, yyyy hh:mm tt")
+                    </span>
+                }
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="reportTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Employee ID</th>
+                            <th>Employee Name</th>
+                            <th>Department</th>
+                            <th>Date</th>
+                            <th>Time In</th>
+                            <th>Time Out</th>
+                            <th>Status</th>
+                            <th>Late</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var record in reportData)
+                        {
+                            <tr>
+                                <td>@record.EmployeeId</td>
+                                <td>@record.EmployeeName</td>
+                                <td>@record.Department</td>
+                                <td>@record.AttendanceDate?.ToString("MMM dd, yyyy")</td>
+                                <td>@record.TimeIn</td>
+                                <td>@(string.IsNullOrEmpty(record.TimeOut) ? "N/A" : record.TimeOut)</td>
+                                <td>
+                                    <span class="badge @GetStatusBadgeClass(record.Status ?? "")">
+                                        @record.Status
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (record.IsLate)
+                                    {
+                                        <span class="badge bg-warning">@record.LateMinutes mins</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">On Time</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-3">
+                <button class="btn btn-success" @onclick="ExportToCSV">
+                    <i class="fas fa-file-csv me-2"></i> Export to CSV
+                </button>
+                <button class="btn btn-secondary" @onclick="PrintReport">
+                    <i class="fas fa-print me-2"></i> Print
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private int totalEmployees = 0;
+    private int presentToday = 0;
+    private int absentToday = 0;
+    private int onLeaveToday = 0;
+
+    // Report generation variables
+    private string selectedReportType = "daily";
+    private string selectedDepartment = "";
+    private DateTime selectedStartDate = DateTime.Today;
+    private bool isGenerating = false;
+    private string reportMessage = "";
+    private List<ReportRecord> reportData = new();
+
+    // Helper class for report data
+    private class ReportRecord
+    {
+        public string? EmployeeId { get; set; }
+        public string? EmployeeName { get; set; }
+        public string? Department { get; set; }
+        public DateTime? AttendanceDate { get; set; }
+        public string? TimeIn { get; set; }
+        public string? TimeOut { get; set; }
+        public string? Status { get; set; }
+        public bool IsLate { get; set; }
+        public int LateMinutes { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAttendanceStats();
+    }
+
+    private async Task LoadAttendanceStats()
+    {
+        try
+        {
+            Console.WriteLine("[REPORTS] Loading attendance stats...");
+            
+            // Get total employees from database
+            var allEmployees = await EmployeeService.GetAllEmployeesAsync();
+            totalEmployees = allEmployees.Count;
+            
+            // Get today's attendance records from database
+            var todayAttendance = await AttendanceService.GetAllAttendanceAsync();
+            var todayRecords = todayAttendance
+                .Where(a => a.AttendanceDate == DateTime.Today.Date)
+                .ToList();
+            
+            presentToday = todayRecords.Count(a => a.Status == "Present");
+            absentToday = totalEmployees - presentToday;
+            onLeaveToday = 0; // Can be calculated from LeaveRequests if needed
+            
+            Console.WriteLine($"[REPORTS] Stats loaded - Total: {totalEmployees}, Present: {presentToday}, Absent: {absentToday}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[REPORTS] Error loading attendance stats: {ex.Message}");
+        }
+    }
+
+    private async Task GenerateReport()
+    {
+        try
+        {
+            isGenerating = true;
+            reportMessage = "";
+            reportData.Clear();
+            StateHasChanged();
+
+            Console.WriteLine($"[REPORTS] Generating {selectedReportType} report for department: {selectedDepartment ?? "All"}");
+
+            // Get all attendance records
+            var allAttendance = await AttendanceService.GetAllAttendanceAsync();
+            var allEmployees = await EmployeeService.GetAllEmployeesAsync();
+
+            // Filter by date range based on report type
+            var filteredAttendance = FilterByReportType(allAttendance, selectedReportType, selectedStartDate);
+
+            // Filter by department if selected
+            if (!string.IsNullOrEmpty(selectedDepartment))
+            {
+                var deptEmployeeIds = allEmployees
+                    .Where(e => e.Department == selectedDepartment)
+                    .Select(e => e.EmployeeId)
+                    .ToList();
+
+                filteredAttendance = filteredAttendance
+                    .Where(a => deptEmployeeIds.Contains(a.EmployeeId))
+                    .ToList();
+            }
+
+            // Build report data
+            reportData = filteredAttendance
+                .OrderByDescending(a => a.AttendanceDate)
+                .ThenBy(a => a.EmployeeId)
+                .Select(a =>
+                {
+                    var employee = allEmployees.FirstOrDefault(e => e.EmployeeId == a.EmployeeId);
+                    return new ReportRecord
+                    {
+                        EmployeeId = a.EmployeeId ?? "",
+                        EmployeeName = employee?.FullName ?? "Unknown",
+                        Department = employee?.Department ?? "N/A",
+                        AttendanceDate = a.AttendanceDate,
+                        TimeIn = a.TimeIn ?? "",
+                        TimeOut = a.TimeOut ?? "",
+                        Status = a.Status ?? "",
+                        IsLate = a.IsLate,
+                        LateMinutes = a.LateMinutes
+                    };
+                })
+                .ToList();
+
+            // Set message
+            reportMessage = $"Report generated successfully! Found {reportData.Count} records.";
+            Console.WriteLine($"[REPORTS] Report generated with {reportData.Count} records");
+
+            isGenerating = false;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[REPORTS] Error generating report: {ex.Message}");
+            Console.WriteLine($"[REPORTS] Stack trace: {ex.StackTrace}");
+            reportMessage = $"Error generating report: {ex.Message}";
+            isGenerating = false;
+            StateHasChanged();
+        }
+    }
+
+    private List<AttendanceRecord> FilterByReportType(List<AttendanceRecord> records, string reportType, DateTime startDate)
+    {
+        return reportType switch
+        {
+            "daily" => records.Where(a => a.AttendanceDate == startDate.Date).ToList(),
+            "weekly" => records.Where(a => 
+                a.AttendanceDate >= startDate.AddDays(-(int)startDate.DayOfWeek) &&
+                a.AttendanceDate <= startDate.AddDays(6 - (int)startDate.DayOfWeek)).ToList(),
+            "monthly" => records.Where(a => 
+                a.AttendanceDate.HasValue &&
+                a.AttendanceDate.Value.Month == startDate.Month &&
+                a.AttendanceDate.Value.Year == startDate.Year).ToList(),
+            "custom" => records.Where(a => 
+                a.AttendanceDate >= startDate &&
+                a.AttendanceDate <= startDate.AddDays(30)).ToList(),
+            _ => records
+        };
+    }
+
+    private async Task ExportToCSV()
+    {
+        try
+        {
+            Console.WriteLine("[REPORTS] Exporting to CSV...");
+
+            var csv = new StringBuilder();
+            csv.AppendLine("Employee ID,Employee Name,Department,Date,Time In,Time Out,Status,Late");
+
+            foreach (var record in reportData)
+            {
+                var date = record.AttendanceDate?.ToString("yyyy-MM-dd") ?? "";
+                var late = record.IsLate ? $"{record.LateMinutes} mins" : "On Time";
+                csv.AppendLine($"\"{record.EmployeeId}\",\"{record.EmployeeName}\",\"{record.Department}\",\"{date}\",\"{record.TimeIn}\",\"{record.TimeOut}\",\"{record.Status}\",\"{late}\"");
+            }
+
+            var bytes = Encoding.UTF8.GetBytes(csv.ToString());
+            var fileName = $"attendance_report_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+
+            await JSRuntime.InvokeVoidAsync("downloadFile", bytes, fileName, "text/csv");
+            Console.WriteLine($"[REPORTS] CSV exported successfully: {fileName}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[REPORTS] Error exporting CSV: {ex.Message}");
+        }
+    }
+
+    private async Task PrintReport()
+    {
+        try
+        {
+            Console.WriteLine("[REPORTS] Printing report...");
+            await JSRuntime.InvokeVoidAsync("printReport");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[REPORTS] Error printing report: {ex.Message}");
+        }
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "present" => "badge bg-success",
+            "absent" => "badge bg-danger",
+            "late" => "badge bg-warning",
+            "on leave" => "badge bg-info",
+            _ => "badge bg-secondary"
+        };
+    }
+}

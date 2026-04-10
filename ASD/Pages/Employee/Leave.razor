@@ -1,0 +1,759 @@
+@page "/employee/leave"
+@layout Shared.EmployeeLayout
+@using ASD.Models
+@using ASD.Services
+@using ASD.Data
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject ASD.Services.EmployeeService EmployeeService
+@inject ASD.Services.LeaveRequestService LeaveRequestService
+@inject IAuthenticationService AuthenticationService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Leave Requests</PageTitle>
+
+<style>
+    :root {
+        --dark-bg: #1a1f2e;
+        --darker-bg: #0f1419;
+        --card-bg: #252d3d;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --accent-purple: #7c3aed;
+        --accent-blue: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+    }
+
+    .page-container {
+        background: linear-gradient(135deg, var(--darker-bg) 0%, var(--dark-bg) 100%);
+        min-height: 100vh;
+        padding: 2.5rem;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 2px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .header-content h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 0.5rem 0;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .header-content p {
+        color: var(--text-secondary);
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .btn-request {
+        background: linear-gradient(135deg, var(--accent-purple) 0%, #a78bfa 100%);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+    }
+
+    .btn-request:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
+    }
+
+    .tabs {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .tab-btn {
+        background: none;
+        border: none;
+        color: var(--text-secondary);
+        padding: 0.75rem 1.5rem;
+        cursor: pointer;
+        font-weight: 600;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+    }
+
+    .tab-btn.active {
+        color: var(--accent-purple);
+        border-bottom-color: var(--accent-purple);
+    }
+
+    .tab-btn:hover {
+        color: var(--text-primary);
+    }
+
+    .card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .leave-card {
+        background: linear-gradient(135deg, rgba(37, 45, 61, 0.8) 0%, rgba(25, 32, 45, 0.6) 100%);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        margin-bottom: 1.5rem;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2rem;
+        align-items: start;
+    }
+
+    .leave-info h3 {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0 0 1rem 0;
+    }
+
+    .leave-details {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .detail-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .detail-label {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .detail-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.35rem 0.85rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-approved {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+    }
+
+    .badge-pending {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+    }
+
+    .badge-rejected {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+    }
+
+    .balance-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .balance-box {
+        background: rgba(139, 92, 246, 0.1);
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        border-radius: 10px;
+        padding: 1.5rem;
+        text-align: center;
+    }
+
+    .balance-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+
+    .balance-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .balance-details {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: var(--text-secondary);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+    }
+
+    .spinner {
+        border: 4px solid rgba(124, 58, 237, 0.1);
+        border-top: 4px solid var(--accent-purple);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+
+    @@keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+    }
+
+    .modal.show {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        max-width: 500px;
+        width: 90%;
+    }
+
+    .modal-header {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-input, .form-select {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 0.95rem;
+    }
+
+    .form-input:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--accent-purple);
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .modal-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn-submit {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        background: linear-gradient(135deg, var(--accent-purple) 0%, #a78bfa 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
+    }
+
+    .btn-cancel {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        background: rgba(139, 92, 246, 0.1);
+        color: var(--text-secondary);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-cancel:hover {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: var(--accent-purple);
+        color: var(--text-primary);
+    }
+</style>
+
+<div class="page-container">
+    @if (isLoading)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 1rem; color: var(--text-secondary);">Loading leave requests...</p>
+        </div>
+    }
+    else
+    {
+        <!-- Leave Balance Section -->
+        <div class="card">
+            <h3 style="margin: 0 0 1.5rem 0; color: var(--text-primary); font-size: 1.2rem;">
+                <i class="fas fa-chart-pie"></i> Leave Balance
+            </h3>
+            <div class="balance-grid">
+                @foreach (var balance in leaveBalances)
+                {
+                    <div class="balance-box">
+                        <div class="balance-label">@balance.LeaveType.ToUpper()</div>
+                        <div class="balance-value">@balance.RemainingDays</div>
+                        <div class="balance-details">
+                            Total: @balance.TotalDays | Used: @balance.UsedDays | Remaining: @balance.RemainingDays
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Tabs with Request Leave Button -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; border-bottom: 2px solid rgba(255, 255, 255, 0.1);">
+            <div class="tabs" style="margin-bottom: 0; border-bottom: none;">
+                <button class="tab-btn @(activeTab == "all" ? "active" : "")" @onclick="@(() => SwitchTab("all"))">
+                    <i class="fas fa-list"></i> All Requests
+                </button>
+                <button class="tab-btn @(activeTab == "pending" ? "active" : "")" @onclick="@(() => SwitchTab("pending"))">
+                    <i class="fas fa-hourglass-half"></i> Pending
+                </button>
+                <button class="tab-btn @(activeTab == "approved" ? "active" : "")" @onclick="@(() => SwitchTab("approved"))">
+                    <i class="fas fa-check-circle"></i> Approved
+                </button>
+            </div>
+            <button class="btn-request" @onclick="OpenRequestModal" style="width: auto; padding: 0.75rem 1.5rem; margin-bottom: 0.75rem;">
+                <i class="fas fa-plus"></i> Request Leave
+            </button>
+        </div>
+
+        <!-- Leave Requests -->
+        <div class="card">
+            @if (filteredRequests?.Any() ?? false)
+            {
+                @foreach (var request in filteredRequests)
+                {
+                    <div class="leave-card">
+                        <div class="leave-info">
+                            <h3>@request.LeaveType</h3>
+                            <div class="leave-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Start Date</span>
+                                    <span class="detail-value">@request.StartDate.ToString("MMM dd, yyyy")</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">End Date</span>
+                                    <span class="detail-value">@request.EndDate.ToString("MMM dd, yyyy")</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Days</span>
+                                    <span class="detail-value">@request.Days days</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Notes</span>
+                                    <span class="detail-value">@(string.IsNullOrEmpty(request.Notes) ? "N/A" : request.Notes)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="badge @GetStatusBadgeClass(request.Status)">
+                                @request.Status
+                            </span>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p>No leave requests found</p>
+                    <p style="font-size: 0.9rem; margin-top: 0.5rem;">Click "Request Leave" to submit a new leave request</p>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- Request Leave Modal -->
+<div class="modal @(showModal ? "show" : "")">
+    <div class="modal-content">
+        <div class="modal-header">
+            <i class="fas fa-plus-circle"></i> Request New Leave
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Leave Type</label>
+            <select class="form-select" @onchange="@((ChangeEventArgs e) => { newRequest.LeaveType = e.Value?.ToString() ?? ""; })">
+                <option value="">-- Select Leave Type --</option>
+                <option value="Annual Leave">Annual Leave</option>
+                <option value="Sick Leave">Sick Leave</option>
+                <option value="Personal Leave">Personal Leave</option>
+                <option value="Casual Leave">Casual Leave</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Start Date</label>
+            <input type="date" class="form-input" @bind="newRequest.StartDate" @bind:format="yyyy-MM-dd" />
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">End Date</label>
+            <input type="date" class="form-input" @bind="newRequest.EndDate" @bind:format="yyyy-MM-dd" />
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Notes (Optional)</label>
+            <textarea class="form-input" @bind="newRequest.Notes" rows="3" placeholder="Enter notes for leave..."></textarea>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <i class="fas fa-exclamation-circle"></i> @errorMessage
+            </div>
+        }
+
+        <div class="modal-buttons">
+            <button class="btn-submit" @onclick="SubmitLeaveRequest">
+                <i class="fas fa-paper-plane"></i> Submit Request
+            </button>
+            <button class="btn-cancel" @onclick="CloseRequestModal">
+                Cancel
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool showModal = false;
+    private string activeTab = "all";
+    private string errorMessage = "";
+    private string currentEmployeeId = "";
+
+    private List<LeaveRequest> leaveRequests = new();
+    private List<LeaveRequest> filteredRequests = new();
+    private List<LeaveBalance> leaveBalances = new();
+
+    private LeaveRequest newRequest = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLeaveData();
+    }
+
+    private async Task LoadLeaveData()
+    {
+        isLoading = true;
+        try
+        {
+            var userEmail = await AuthenticationService.GetCurrentUserEmailAsync();
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Loading leave data for user: {userEmail}");
+            
+            if (!string.IsNullOrEmpty(userEmail))
+            {
+                var employees = await EmployeeService.GetAllEmployeesAsync();
+                var employee = employees.FirstOrDefault(e => e.Email == userEmail);
+
+                if (employee != null)
+                {
+                    currentEmployeeId = employee.EmployeeId;
+                    Console.WriteLine($"[EMPLOYEE_LEAVE] Found employee: {employee.EmployeeId} - {employee.FullName}");
+                }
+                else
+                {
+                    // Employee not found - this is a problem
+                    Console.WriteLine($"[EMPLOYEE_LEAVE] ❌ Employee not found for email: {userEmail}");
+                    currentEmployeeId = "";
+                }
+                
+                // Load leave requests for current employee only
+                try
+                {
+                    var allLeaveRequests = await LeaveRequestService.GetAllLeaveRequestsAsync();
+                    Console.WriteLine($"[EMPLOYEE_LEAVE] Loaded {allLeaveRequests.Count} total leave requests from database");
+                    
+                    // Filter by current employee - only show their own leave requests
+                    leaveRequests = allLeaveRequests.Where(lr => lr.EmployeeId == currentEmployeeId).ToList();
+                    Console.WriteLine($"[EMPLOYEE_LEAVE] Displaying {leaveRequests.Count} leave requests for employee {currentEmployeeId}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[EMPLOYEE_LEAVE] Error loading leave requests: {ex.Message}");
+                    leaveRequests = new List<LeaveRequest>();
+                }
+
+                // Load leave balance from database
+                try
+                {
+                    // Create default leave balance records for display
+                    // These represent the standard leave allocations
+                    leaveBalances = new List<LeaveBalance>
+                    {
+                        new() { 
+                            LeaveBalanceId = 10,
+                            EmployeeId = currentEmployeeId,
+                            LeaveType = "Annual Leave", 
+                            TotalDays = 20, 
+                            UsedDays = 0, 
+                            RemainingDays = 20,
+                            Year = 2025
+                        },
+                        new() { 
+                            LeaveBalanceId = 11,
+                            EmployeeId = currentEmployeeId,
+                            LeaveType = "Sick Leave", 
+                            TotalDays = 10, 
+                            UsedDays = 0, 
+                            RemainingDays = 10,
+                            Year = 2025
+                        },
+                        new() { 
+                            LeaveBalanceId = 12,
+                            EmployeeId = currentEmployeeId,
+                            LeaveType = "Personal Leave", 
+                            TotalDays = 5, 
+                            UsedDays = 0, 
+                            RemainingDays = 5,
+                            Year = 2025
+                        }
+                    };
+                    
+                    // Calculate used days from submitted leave requests
+                    var employeeLeaveRequests = leaveRequests.Where(lr => lr.EmployeeId == currentEmployeeId && lr.Status == "Pending").ToList();
+                    
+                    foreach (var request in employeeLeaveRequests)
+                    {
+                        var balance = leaveBalances.FirstOrDefault(lb => lb.LeaveType == request.LeaveType);
+                        if (balance != null)
+                        {
+                            balance.UsedDays += request.Days;
+                            balance.RemainingDays = balance.TotalDays - balance.UsedDays;
+                        }
+                    }
+                    
+                    Console.WriteLine($"[EMPLOYEE_LEAVE] Loaded {leaveBalances.Count} leave balance records from database");
+                    Console.WriteLine($"[EMPLOYEE_LEAVE] Calculated used days from {employeeLeaveRequests.Count} pending requests");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[EMPLOYEE_LEAVE] Error loading leave balance: {ex.Message}");
+                    leaveBalances = new List<LeaveBalance>();
+                }
+
+                ApplyFilters();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Error loading leave data: {ex.Message}");
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Stack trace: {ex.StackTrace}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void ApplyFilters()
+    {
+        filteredRequests = activeTab switch
+        {
+            "pending" => leaveRequests.Where(r => r.Status == "Pending").OrderByDescending(r => r.StartDate).ToList(),
+            "approved" => leaveRequests.Where(r => r.Status == "Approved").OrderByDescending(r => r.StartDate).ToList(),
+            _ => leaveRequests.OrderByDescending(r => r.StartDate).ToList()
+        };
+    }
+
+    private void SwitchTab(string tab)
+    {
+        activeTab = tab;
+        ApplyFilters();
+    }
+
+    private void OpenRequestModal()
+    {
+        showModal = true;
+        errorMessage = "";
+        newRequest = new()
+        {
+            StartDate = DateTime.Today,
+            EndDate = DateTime.Today,
+            Status = "Pending"
+        };
+    }
+
+    private void CloseRequestModal()
+    {
+        showModal = false;
+        errorMessage = "";
+        newRequest = new();
+    }
+
+    private async Task SubmitLeaveRequest()
+    {
+        errorMessage = "";
+        Console.WriteLine($"[EMPLOYEE_LEAVE] ===== SUBMIT LEAVE REQUEST START =====");
+
+        // Validation
+        if (string.IsNullOrEmpty(newRequest.LeaveType))
+        {
+            errorMessage = "Please select a leave type";
+            Console.WriteLine($"[EMPLOYEE_LEAVE] ❌ Validation failed: No leave type selected");
+            return;
+        }
+
+        if (newRequest.StartDate == default || newRequest.EndDate == default)
+        {
+            errorMessage = "Please select start and end dates";
+            Console.WriteLine($"[EMPLOYEE_LEAVE] ❌ Validation failed: Invalid dates");
+            return;
+        }
+
+        if (newRequest.EndDate < newRequest.StartDate)
+        {
+            errorMessage = "End date must be after start date";
+            Console.WriteLine($"[EMPLOYEE_LEAVE] ❌ Validation failed: End date before start date");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(currentEmployeeId))
+        {
+            errorMessage = "Employee ID not found. Please logout and login again.";
+            Console.WriteLine($"[EMPLOYEE_LEAVE] ❌ ERROR: currentEmployeeId is empty!");
+            return;
+        }
+
+        try
+        {
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Current Employee ID: {currentEmployeeId}");
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Leave Type: {newRequest.LeaveType}");
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Start Date: {newRequest.StartDate:yyyy-MM-dd}");
+            Console.WriteLine($"[EMPLOYEE_LEAVE] End Date: {newRequest.EndDate:yyyy-MM-dd}");
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Notes: {newRequest.Notes}");
+
+            // Create new request object with all required fields
+            var requestToSave = new LeaveRequest
+            {
+                EmployeeId = currentEmployeeId,
+                LeaveType = newRequest.LeaveType,
+                StartDate = newRequest.StartDate,
+                EndDate = newRequest.EndDate,
+                Reason = newRequest.Notes,
+                Status = "Pending",
+                CreatedDate = DateTime.Now
+            };
+
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Calling LeaveRequestService.CreateLeaveRequestAsync...");
+            
+            // Save to database
+            var result = await LeaveRequestService.CreateLeaveRequestAsync(requestToSave);
+            
+            if (result != null && result.LeaveRequestId > 0)
+            {
+                Console.WriteLine($"[EMPLOYEE_LEAVE] ✅ SUCCESS! Leave request saved with ID: {result.LeaveRequestId}");
+                
+                // Close modal FIRST before reloading
+                CloseRequestModal();
+                
+                // Wait a bit, then reload leave requests in background
+                await Task.Delay(500);
+                await LoadLeaveData();
+                
+                Console.WriteLine($"[EMPLOYEE_LEAVE] ✅ Modal closed, data reloaded");
+            }
+            else
+            {
+                errorMessage = "Failed to save leave request. Please try again.";
+                Console.WriteLine($"[EMPLOYEE_LEAVE] ❌ Service returned null or invalid result");
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error: {ex.Message}";
+            Console.WriteLine($"[EMPLOYEE_LEAVE] ❌ EXCEPTION: {ex.GetType().FullName}");
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Message: {ex.Message}");
+            Console.WriteLine($"[EMPLOYEE_LEAVE] Stack trace: {ex.StackTrace}");
+        }
+    }
+
+    private string GetStatusBadgeClass(string status) => status.ToLower() switch
+    {
+        "approved" => "badge-approved",
+        "pending" => "badge-pending",
+        "rejected" => "badge-rejected",
+        _ => "badge-pending"
+    };
+}

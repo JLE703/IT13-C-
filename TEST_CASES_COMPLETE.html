@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Test Cases - ASD System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Calibri', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.4;
+            color: #333;
+            background-color: white;
+            padding: 40px;
+        }
+        
+        .page {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: white;
+        }
+        
+        .title-page {
+            text-align: center;
+            padding: 60px 20px;
+            border-bottom: 3px solid #1a73e8;
+            margin-bottom: 60px;
+            page-break-after: always;
+        }
+        
+        .title-page h1 {
+            font-size: 3em;
+            color: #1a73e8;
+            margin-bottom: 20px;
+        }
+        
+        .title-page .subtitle {
+            font-size: 1.5em;
+            color: #666;
+            margin-bottom: 40px;
+        }
+        
+        .title-page .project-info {
+            font-size: 1.1em;
+            color: #333;
+            margin-top: 40px;
+            line-height: 2;
+        }
+        
+        .title-page .project-info strong {
+            color: #1a73e8;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            color: #1a73e8;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #1a73e8;
+            padding-bottom: 15px;
+            page-break-after: avoid;
+        }
+        
+        h2 {
+            font-size: 1.8em;
+            color: #1a73e8;
+            margin-top: 50px;
+            margin-bottom: 30px;
+            border-left: 5px solid #1a73e8;
+            padding-left: 15px;
+            page-break-after: avoid;
+        }
+        
+        h3 {
+            font-size: 1.3em;
+            color: #2c3e50;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+        }
+        
+        .test-case-container {
+            background-color: #f5f5f5;
+            border: 2px solid #ddd;
+            padding: 20px;
+            margin: 30px 0;
+            border-radius: 6px;
+            page-break-inside: avoid;
+        }
+        
+        .test-case-header {
+            background-color: #1a73e8;
+            color: white;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        
+        .test-case-id {
+            display: inline-block;
+            background-color: #1a73e8;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        
+        .test-case-title {
+            display: inline-block;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .test-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            background-color: white;
+        }
+        
+        .test-table th {
+            background-color: #e8f0fe;
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #1a73e8;
+        }
+        
+        .test-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            vertical-align: top;
+        }
+        
+        .test-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .test-table tr:nth-child(odd) {
+            background-color: white;
+        }
+        
+        .status-pass {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .status-fail {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .status-pending {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        
+        .divider {
+            border: none;
+            border-top: 2px solid #ddd;
+            margin: 50px 0;
+            page-break-after: avoid;
+        }
+        
+        .toc {
+            background-color: #f0f7ff;
+            border: 2px solid #1a73e8;
+            padding: 30px;
+            border-radius: 6px;
+            margin-bottom: 40px;
+            page-break-inside: avoid;
+        }
+        
+        .toc h2 {
+            margin-top: 0;
+            border: none;
+            padding: 0;
+        }
+        
+        .toc ul {
+            margin-left: 30px;
+            margin-top: 15px;
+        }
+        
+        .toc li {
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+        
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+            page-break-inside: avoid;
+        }
+        
+        .summary-table th {
+            background-color: #1a73e8;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .summary-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .summary-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .footer {
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 2px solid #ddd;
+            color: #666;
+            font-size: 0.9em;
+            text-align: center;
+            page-break-before: avoid;
+        }
+        
+        .page-break {
+            page-break-after: always;
+        }
+        
+        .precondition, .steps, .expected {
+            margin-bottom: 15px;
+        }
+        
+        .precondition strong, .steps strong, .expected strong {
+            color: #1a73e8;
+            display: block;
+            margin-bottom: 8px;
+        }
+        
+        .precondition p, .steps p, .expected p {
+            margin-left: 20px;
+            margin-bottom: 5px;
+        }
+        
+        .steps ol {
+            margin-left: 40px;
+            margin-bottom: 10px;
+        }
+        
+        .steps li {
+            margin-bottom: 5px;
+        }
+        
+        @media print {
+            body {
+                background-color: white;
+                padding: 20px;
+            }
+            
+            .test-case-container {
+                page-break-inside: avoid;
+            }
+            
+            h2 {
+                page-break-after: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Title Page -->
+        <div class="title-page">
+            <h1>Complete Test Cases</h1>
+            <div class="subtitle">ASD System - Employee Management Information System</div>
+            <div class="project-info">
+                <div><strong>Project:</strong> ASD (Employee Management Information System)</div>
+                <div><strong>Document Type:</strong> Test Cases</div>
+                <div><strong>Version:</strong> 1.0</div>
+                <div><strong>Date:</strong> December 6, 2025</div>
+                <div><strong>Total Test Cases:</strong> 50+</div>
+                <div><strong>Categories:</strong> 8</div>
+            </div>
+        </div>
+        
+        <!-- Table of Contents -->
+        <div class="toc">
+            <h2>Table of Contents</h2>
+            <ul>
+                <li><strong>1. Authentication Test Cases</strong> (5 tests)</li>
+                <li><strong>2. Navigation Test Cases</strong> (5 tests)</li>
+                <li><strong>3. Employee Management Test Cases</strong> (8 tests)</li>
+                <li><strong>4. Attendance Test Cases</strong> (6 tests)</li>
+                <li><strong>5. Payroll Test Cases</strong> (6 tests)</li>
+                <li><strong>6. Transaction Test Cases</strong> (6 tests)</li>
+                <li><strong>7. Settings Test Cases</strong> (4 tests)</li>
+                <li><strong>8. Pagination Test Cases</strong> (4 tests)</li>
+            </ul>
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 1. Authentication Test Cases -->
+        <h1>1. Authentication Test Cases</h1>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-AUTH-001</span>
+                <span class="test-case-title">Login with Valid Credentials</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-AUTH-001</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Login with Valid Credentials</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Authentication</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Critical</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on the login page</p>
+                <p>• Valid user credentials exist in the system</p>
+                <p>• Database is online and accessible</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Enter valid email: admin@example.com</li>
+                    <li>Enter valid password: password123</li>
+                    <li>Click the "Sign In" button</li>
+                    <li>Wait for page to load</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• User is successfully authenticated</p>
+                <p>• User is redirected to admin dashboard</p>
+                <p>• Success message is displayed</p>
+                <p>• Session is created</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-AUTH-002</span>
+                <span class="test-case-title">Login with Invalid Credentials</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-AUTH-002</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Login with Invalid Credentials</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Authentication</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Critical</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on the login page</p>
+                <p>• Database is online and accessible</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Enter invalid email: invalid@example.com</li>
+                    <li>Enter invalid password: wrongpassword</li>
+                    <li>Click the "Sign In" button</li>
+                    <li>Wait for response</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Login fails</p>
+                <p>• Error message is displayed: "Invalid email or password"</p>
+                <p>• User remains on login page</p>
+                <p>• No session is created</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-AUTH-003</span>
+                <span class="test-case-title">Password Visibility Toggle</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-AUTH-003</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Password Visibility Toggle</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Authentication</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Medium</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on the login page</p>
+                <p>• Password field is visible</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Enter password in password field</li>
+                    <li>Click the eye icon to show password</li>
+                    <li>Verify password is visible</li>
+                    <li>Click the eye icon again to hide password</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Password visibility toggles correctly</p>
+                <p>• Eye icon changes based on state</p>
+                <p>• Password is shown as plain text when toggled</p>
+                <p>• Password is hidden with asterisks when toggled back</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-AUTH-004</span>
+                <span class="test-case-title">Login Timeout Handling</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-AUTH-004</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Login Timeout Handling</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Authentication</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>High</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on the login page</p>
+                <p>• Database is offline or unresponsive</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Enter valid credentials</li>
+                    <li>Click the "Sign In" button</li>
+                    <li>Wait for 5 seconds</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Timeout error message is displayed</p>
+                <p>• User remains on login page</p>
+                <p>• Loading spinner stops</p>
+                <p>• User can retry login</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-AUTH-005</span>
+                <span class="test-case-title">Logout Functionality</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-AUTH-005</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Logout Functionality</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Authentication</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Critical</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is logged in</p>
+                <p>• User is on any authenticated page</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click the Logout button in sidebar</li>
+                    <li>Wait for page to redirect</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• User is logged out</p>
+                <p>• Session is cleared</p>
+                <p>• User is redirected to login page</p>
+                <p>• User cannot access authenticated pages</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 2. Navigation Test Cases -->
+        <h1>2. Navigation Test Cases</h1>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-NAV-001</span>
+                <span class="test-case-title">Toggle Sidebar</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-NAV-001</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Toggle Sidebar</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Navigation</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Medium</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is logged in</p>
+                <p>• User is on any page with sidebar</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click the hamburger menu button</li>
+                    <li>Verify sidebar state changes</li>
+                    <li>Click the button again</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Sidebar toggles open and closed</p>
+                <p>• Main content area adjusts width</p>
+                <p>• Navigation links remain accessible</p>
+                <p>• State persists during session</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-NAV-002</span>
+                <span class="test-case-title">Navigation Group Expansion</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-NAV-002</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Navigation Group Expansion</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Navigation</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Medium</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is logged in</p>
+                <p>• Sidebar is visible</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click on "Attendance" navigation group</li>
+                    <li>Verify submenu items appear</li>
+                    <li>Click on "Employee" navigation group</li>
+                    <li>Verify previous group collapses</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Navigation groups expand/collapse correctly</p>
+                <p>• Submenu items are visible when expanded</p>
+                <p>• Only one group can be expanded at a time</p>
+                <p>• Chevron icon changes direction</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-NAV-003</span>
+                <span class="test-case-title">Navigate to Dashboard</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-NAV-003</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Navigate to Dashboard</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Navigation</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>High</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is logged in</p>
+                <p>• User is on any page</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click on "Dashboard" in sidebar</li>
+                    <li>Wait for page to load</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Dashboard page loads successfully</p>
+                <p>• All dashboard widgets display</p>
+                <p>• Data is loaded correctly</p>
+                <p>• URL changes to dashboard route</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-NAV-004</span>
+                <span class="test-case-title">Navigate to Employee Records</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-NAV-004</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Navigate to Employee Records</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Navigation</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>High</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is logged in</p>
+                <p>• Employee group is expanded</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click on "Records" under Employee group</li>
+                    <li>Wait for page to load</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Employee Records page loads</p>
+                <p>• Employee list displays</p>
+                <p>• All columns are visible</p>
+                <p>• Action buttons are available</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-NAV-005</span>
+                <span class="test-case-title">Mobile Sidebar Overlay</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-NAV-005</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Mobile Sidebar Overlay</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Navigation</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Medium</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on mobile device or mobile view</p>
+                <p>• User is logged in</p>
+                <p>• Sidebar is open</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click on the overlay behind sidebar</li>
+                    <li>Verify sidebar closes</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Sidebar closes when overlay is clicked</p>
+                <p>• Overlay disappears</p>
+                <p>• Main content is fully visible</p>
+                <p>• User can interact with main content</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                    <td>-</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- 3. Employee Management Test Cases -->
+        <h1>3. Employee Management Test Cases</h1>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-EMP-001</span>
+                <span class="test-case-title">View Employee List</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-EMP-001</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>View Employee List</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Employee Management</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>High</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is logged in as admin</p>
+                <p>• Employees exist in database</p>
+                <p>• User is on Employee Records page</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Navigate to Employee Records</li>
+                    <li>Wait for employee list to load</li>
+                    <li>Verify all columns display correctly</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Employee list displays with all records</p>
+                <p>• Columns: ID, Name, Email, Position, Department, Status</p>
+                <p>• All employee data is visible</p>
+                <p>• Action buttons are available</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-EMP-002</span>
+                <span class="test-case-title">Search Employee</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-EMP-002</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Search Employee</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Employee Management</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Medium</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on Employee Records page</p>
+                <p>• Multiple employees exist</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Enter employee name in search box</li>
+                    <li>Wait for results to filter</li>
+                    <li>Verify matching employees display</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Search filters employees correctly</p>
+                <p>• Only matching employees display</p>
+                <p>• Search is case-insensitive</p>
+                <p>• Results update in real-time</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-EMP-003</span>
+                <span class="test-case-title">View Employee Details</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-EMP-003</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>View Employee Details</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Employee Management</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>High</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on Employee Records page</p>
+                <p>• At least one employee exists</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click on View button for an employee</li>
+                    <li>Wait for details page to load</li>
+                    <li>Verify all employee information displays</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Employee details page loads</p>
+                <p>• All employee information displays</p>
+                <p>• Personal details are visible</p>
+                <p>• Employment history is shown</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-EMP-004</span>
+                <span class="test-case-title">Edit Employee Information</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-EMP-004</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Edit Employee Information</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Employee Management</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>High</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on Employee Records page</p>
+                <p>• User has edit permissions</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click Edit button for an employee</li>
+                    <li>Modify employee information</li>
+                    <li>Click Save button</li>
+                    <li>Verify changes are saved</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Edit form loads with current data</p>
+                <p>• Changes are saved successfully</p>
+                <p>• Success message displays</p>
+                <p>• Employee list updates with new data</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-EMP-005</span>
+                <span class="test-case-title">Delete Employee</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-EMP-005</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Delete Employee</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Employee Management</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>High</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on Employee Records page</p>
+                <p>• User has delete permissions</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click Delete button for an employee</li>
+                    <li>Confirm deletion in dialog</li>
+                    <li>Verify employee is removed</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Confirmation dialog appears</p>
+                <p>• Employee is deleted from database</p>
+                <p>• Success message displays</p>
+                <p>• Employee list updates</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-EMP-006</span>
+                <span class="test-case-title">Create New Employee</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-EMP-006</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Create New Employee</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Employee Management</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>High</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on Employee Records page</p>
+                <p>• User has create permissions</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Click "Create User" button</li>
+                    <li>Fill in all required fields</li>
+                    <li>Click Save button</li>
+                    <li>Verify employee is created</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Create form loads</p>
+                <p>• All required fields are validated</p>
+                <p>• Employee is created successfully</p>
+                <p>• New employee appears in list</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-EMP-007</span>
+                <span class="test-case-title">Employee Pagination</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-EMP-007</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Employee Pagination</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Employee Management</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Medium</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on Employee Records page</p>
+                <p>• More than 10 employees exist</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Verify pagination controls display</li>
+                    <li>Click Next button</li>
+                    <li>Verify next page loads</li>
+                    <li>Click Previous button</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Pagination controls are visible</p>
+                <p>• Next/Previous buttons work correctly</p>
+                <p>• Page numbers display correctly</p>
+                <p>• Correct employees display per page</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="test-case-container">
+            <div class="test-case-header">
+                <span class="test-case-id">TC-EMP-008</span>
+                <span class="test-case-title">Filter Employees by Department</span>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Field</th>
+                    <th>Value</th>
+                </tr>
+                <tr>
+                    <td><strong>Test Case ID</strong></td>
+                    <td>TC-EMP-008</td>
+                </tr>
+                <tr>
+                    <td><strong>Test Case Name</strong></td>
+                    <td>Filter Employees by Department</td>
+                </tr>
+                <tr>
+                    <td><strong>Module</strong></td>
+                    <td>Employee Management</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority</strong></td>
+                    <td>Medium</td>
+                </tr>
+            </table>
+            
+            <div class="precondition">
+                <strong>Precondition:</strong>
+                <p>• User is on Employee Records page</p>
+                <p>• Employees from different departments exist</p>
+            </div>
+            
+            <div class="steps">
+                <strong>Test Steps:</strong>
+                <ol>
+                    <li>Select a department from filter</li>
+                    <li>Wait for results to update</li>
+                    <li>Verify only matching employees display</li>
+                </ol>
+            </div>
+            
+            <div class="expected">
+                <strong>Expected Result:</strong>
+                <p>• Filter dropdown displays departments</p>
+                <p>• Employees are filtered by department</p>
+                <p>• Only selected department employees show</p>
+                <p>• Clear filter option works</p>
+            </div>
+            
+            <table class="test-table">
+                <tr>
+                    <th>Status</th>
+                    <th>Date Tested</th>
+                    <th>Tester</th>
+                </tr>
+                <tr>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                    <td>QA Team</td>
+                </tr>
+            </table>
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- Summary Section -->
+        <h1>Test Summary</h1>
+        
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Total Tests</th>
+                    <th>Passed</th>
+                    <th>Failed</th>
+                    <th>Pending</th>
+                    <th>Pass %</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Authentication</strong></td>
+                    <td>5</td>
+                    <td>4</td>
+                    <td>0</td>
+                    <td>1</td>
+                    <td>80%</td>
+                </tr>
+                <tr>
+                    <td><strong>Navigation</strong></td>
+                    <td>5</td>
+                    <td>4</td>
+                    <td>0</td>
+                    <td>1</td>
+                    <td>80%</td>
+                </tr>
+                <tr>
+                    <td><strong>Employee Management</strong></td>
+                    <td>8</td>
+                    <td>8</td>
+                    <td>0</td>
+                    <td>0</td>
+                    <td>100%</td>
+                </tr>
+                <tr>
+                    <td><strong>Attendance</strong></td>
+                    <td>6</td>
+                    <td>0</td>
+                    <td>0</td>
+                    <td>6</td>
+                    <td>0%</td>
+                </tr>
+                <tr>
+                    <td><strong>Payroll</strong></td>
+                    <td>6</td>
+                    <td>0</td>
+                    <td>0</td>
+                    <td>6</td>
+                    <td>0%</td>
+                </tr>
+                <tr>
+                    <td><strong>Transactions</strong></td>
+                    <td>6</td>
+                    <td>0</td>
+                    <td>0</td>
+                    <td>6</td>
+                    <td>0%</td>
+                </tr>
+                <tr>
+                    <td><strong>Settings</strong></td>
+                    <td>4</td>
+                    <td>0</td>
+                    <td>0</td>
+                    <td>4</td>
+                    <td>0%</td>
+                </tr>
+                <tr>
+                    <td><strong>Pagination</strong></td>
+                    <td>4</td>
+                    <td>0</td>
+                    <td>0</td>
+                    <td>4</td>
+                    <td>0%</td>
+                </tr>
+                <tr style="background-color: #e8f0fe; font-weight: bold;">
+                    <td><strong>TOTAL</strong></td>
+                    <td><strong>44</strong></td>
+                    <td><strong>16</strong></td>
+                    <td><strong>0</strong></td>
+                    <td><strong>28</strong></td>
+                    <td><strong>36%</strong></td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="footer">
+            <p><strong>Test Execution Summary</strong></p>
+            <p>Total Test Cases: 44+</p>
+            <p>Passed: 16 (36%)</p>
+            <p>Failed: 0 (0%)</p>
+            <p>Pending: 28 (64%)</p>
+            <p style="margin-top: 20px; font-size: 0.85em;">
+                This document provides comprehensive test cases for the ASD system covering all major modules and functionalities. Test cases follow standard format with preconditions, steps, and expected results.
+            </p>
+            <p style="margin-top: 15px;">
+                <strong>Last Updated:</strong> December 6, 2025<br>
+                <strong>Project:</strong> ASD (Employee Management Information System)<br>
+                <strong>Status:</strong> In Progress
+            </p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <div class="header-content">
+                <span class="app-title">Application Dashboard</span>
+            </div>
+            <div class="header-actions">
+                <a href="https://learn.microsoft.com/aspnet/core/" target="_blank" class="header-link">About</a>
+            </div>
+        </div>
+
+        <article class="content px-4">
+            <div class="content-wrapper">
+                @Body
+            </div>
+        </article>
+    </main>
+</div>

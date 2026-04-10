@@ -1,0 +1,59 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="100" cy="100" r="95" fill="#7c3aed" opacity="0.1" stroke="#7c3aed" stroke-width="2"/>
+  
+  <!-- Main circle -->
+  <circle cx="100" cy="100" r="85" fill="#7c3aed"/>
+  
+  <!-- Inner circle for contrast -->
+  <circle cx="100" cy="100" r="75" fill="#1a1f2e"/>
+  
+  <!-- E shape (stylized) -->
+  <g transform="translate(60, 85)">
+    <!-- Vertical line -->
+    <rect x="0" y="0" width="8" height="50" fill="#7c3aed" rx="4"/>
+    <!-- Top horizontal -->
+    <rect x="0" y="0" width="30" height="8" fill="#7c3aed" rx="4"/>
+    <!-- Middle horizontal -->
+    <rect x="0" y="21" width="25" height="8" fill="#7c3aed" rx="4"/>
+    <!-- Bottom horizontal -->
+    <rect x="0" y="42" width="30" height="8" fill="#7c3aed" rx="4"/>
+  </g>
+  
+  <!-- M shape (stylized) -->
+  <g transform="translate(100, 85)">
+    <!-- Left vertical -->
+    <rect x="0" y="0" width="8" height="50" fill="#10b981" rx="4"/>
+    <!-- Peak -->
+    <polygon points="4,0 15,25 26,0" fill="#10b981"/>
+    <!-- Right vertical -->
+    <rect x="18" y="0" width="8" height="50" fill="#10b981" rx="4"/>
+  </g>
+  
+  <!-- I shape (stylized) -->
+  <g transform="translate(135, 85)">
+    <!-- Top cap -->
+    <rect x="0" y="0" width="16" height="8" fill="#06b6d4" rx="4" transform="translate(-8, 0)"/>
+    <!-- Vertical line -->
+    <rect x="4" y="8" width="8" height="34" fill="#06b6d4" rx="4"/>
+    <!-- Bottom cap -->
+    <rect x="0" y="42" width="16" height="8" fill="#06b6d4" rx="4" transform="translate(-8, 0)"/>
+  </g>
+  
+  <!-- S shape (stylized) -->
+  <g transform="translate(155, 85)">
+    <!-- Top curve -->
+    <path d="M 15 0 Q 0 0 0 8 Q 0 16 15 16 Q 30 16 30 24 Q 30 32 15 32" 
+          stroke="#f59e0b" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  
+  <!-- Text below -->
+  <text x="100" y="165" font-family="Arial, sans-serif" font-size="18" font-weight="bold" 
+        fill="#7c3aed" text-anchor="middle">EMIS</text>
+  
+  <!-- Decorative dots -->
+  <circle cx="50" cy="50" r="3" fill="#7c3aed" opacity="0.6"/>
+  <circle cx="150" cy="50" r="3" fill="#10b981" opacity="0.6"/>
+  <circle cx="50" cy="150" r="3" fill="#06b6d4" opacity="0.6"/>
+  <circle cx="150" cy="150" r="3" fill="#f59e0b" opacity="0.6"/>
+</svg>

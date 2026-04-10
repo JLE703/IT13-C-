@@ -1,0 +1,213 @@
+@page "/login"
+@layout EmptyLayout
+@using System.ComponentModel.DataAnnotations
+@using ASD.Services
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject IAuthenticationService AuthenticationService
+@inject CustomAuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Login - EMIS</PageTitle>
+
+<link href="css/login.css" rel="stylesheet" />
+
+<div class="login-container">
+    <div class="login-wrapper">
+        <!-- Left Side - Logo -->
+        <div class="login-logo-section">
+            <div class="login-logo-container">
+                <img src="images/Login.png" alt="EMIS Logo" class="login-logo" />
+            </div>
+        </div>
+
+        <!-- Right Side - Form -->
+        <div class="login-card">
+            <!-- Header -->
+            <div class="login-header">
+                <h1 class="login-title">Sign In</h1>
+                <p class="login-subtitle">Welcome back to EMIS</p>
+            </div>
+
+            <!-- Alert Messages -->
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-error">
+                    <div class="alert-icon">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <div>@errorMessage</div>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="alert alert-success">
+                    <div class="alert-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div>@successMessage</div>
+                </div>
+            }
+
+            <!-- Login Form -->
+            <EditForm Model="@loginModel" OnValidSubmit="@HandleLogin">
+                <DataAnnotationsValidator />
+
+                <!-- Email Field -->
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <div class="form-input-wrapper">
+                        <InputText 
+                            class="form-input"
+                            @bind-Value="loginModel.Email"
+                            placeholder="Enter your email"
+                            type="email"
+                            autocomplete="email" />
+                    </div>
+                    <ValidationMessage For="@(() => loginModel.Email)" class="error-message">
+                        <i class="fas fa-info-circle"></i>
+                    </ValidationMessage>
+                </div>
+
+                <!-- Password Field -->
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <div class="form-input-wrapper">
+                        <InputText 
+                            class="form-input"
+                            @bind-Value="loginModel.Password"
+                            placeholder="Enter your password"
+                            type="@(showPassword ? "text" : "password")"
+                            autocomplete="current-password" />
+                        <button 
+                            type="button"
+                            class="password-toggle-btn"
+                            @onclick="@(() => showPassword = !showPassword)"
+                            title="@(showPassword ? "Hide" : "Show") password">
+                            <i class="fas fa-@(showPassword ? "eye-slash" : "eye")"></i>
+                        </button>
+                    </div>
+                    <ValidationMessage For="@(() => loginModel.Password)" class="error-message">
+                        <i class="fas fa-info-circle"></i>
+                    </ValidationMessage>
+                </div>
+
+                <!-- Remember Me -->
+                <div class="checkbox-group">
+                    <div class="checkbox-wrapper">
+                        <InputCheckbox 
+                            id="rememberMe"
+                            class="checkbox-input"
+                            @bind-Value="loginModel.RememberMe" />
+                        <label for="rememberMe" class="checkbox-label">Remember me</label>
+                    </div>
+                </div>
+
+                <!-- Login Button -->
+                <button 
+                    type="submit"
+                    class="login-button"
+                    disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span class="loading-spinner"></span>
+                        <span style="margin-left: 0.5rem;">Logging in...</span>
+                    }
+                    else
+                    {
+                        <span>Sign In</span>
+                    }
+                </button>
+            </EditForm>
+
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginModel loginModel = new();
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+    private bool isLoading = false;
+    private bool showPassword = false;
+
+    public class LoginModel
+    {
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required")]
+        [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters")]
+        public string Password { get; set; } = string.Empty;
+
+        public bool RememberMe { get; set; }
+    }
+
+    private async Task HandleLogin()
+    {
+        errorMessage = string.Empty;
+        successMessage = string.Empty;
+        isLoading = true;
+
+        try
+        {
+            Console.WriteLine($"[LOGIN] HandleLogin called - Email: {loginModel.Email}");
+            
+            // Add timeout to prevent hanging
+            var loginTask = AuthenticationService.LoginAsync(loginModel.Email, loginModel.Password);
+            var timeoutTask = Task.Delay(5000);
+            var completedTask = await Task.WhenAny(loginTask, timeoutTask);
+            
+            if (completedTask == timeoutTask)
+            {
+                Console.WriteLine($"[LOGIN] Login request timed out");
+                errorMessage = "Login request timed out. Please try again.";
+                isLoading = false;
+                return;
+            }
+            
+            var loginResult = await loginTask;
+            Console.WriteLine($"[LOGIN] Login result: {loginResult}");
+
+            if (loginResult)
+            {
+                successMessage = "Login successful! Redirecting...";
+                await AuthStateProvider.MarkUserAsAuthenticated(loginModel.Email);
+                await Task.Delay(1000);
+                
+                // Get user role from database to determine redirect
+                var user = await AuthenticationService.GetCurrentUserWithRoleAsync();
+                var userRole = user?.Role ?? "Admin";
+                
+                Console.WriteLine($"[LOGIN] User role: {userRole}");
+                
+                // Redirect based on actual role from database
+                if (userRole == "SuperAdmin" || userRole == "Admin" || userRole == "ViewOnlyAdmin")
+                {
+                    // Admin roles go to admin dashboard
+                    NavigationManager.NavigateTo("/");
+                }
+                else
+                {
+                    // Teaching Staff, Non Teaching Staff go to employee dashboard
+                    NavigationManager.NavigateTo("/employee-dashboard");
+                }
+            }
+            else
+            {
+                errorMessage = "Invalid email or password. Please try again.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[LOGIN] Exception: {ex.Message}");
+            errorMessage = $"An error occurred: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+}

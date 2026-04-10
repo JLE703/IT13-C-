@@ -1,0 +1,10 @@
+TABLE_NAME                                                                                                                      
+--------------------------------------------------------------------------------------------------------------------------------
+MSreplication_options                                                                                                           
+Payrolls                                                                                                                        
+spt_fallback_db                                                                                                                 
+spt_fallback_dev                                                                                                                
+spt_fallback_usg                                                                                                                
+spt_monitor                                                                                                                     
+
+(6 rows affected)

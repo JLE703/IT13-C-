@@ -1,0 +1,297 @@
+@inherits LayoutComponentBase
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject ASD.Services.IAuthenticationService AuthenticationService
+@inject ASD.Services.CustomAuthenticationStateProvider AuthStateProvider
+
+@implements IDisposable
+
+<link href="css/modern-theme.css" rel="stylesheet" />
+
+<div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar @(isSidebarOpen ? "open" : "closed")">
+        <div class="sidebar-header">
+            <div class="logo-section">
+                <img src="images/Dashboard.png" alt="EMIS Logo" class="logo-image" />
+                <span class="logo-text">EMIS</span>
+            </div>
+            <button class="btn-close-sidebar d-md-none" @onclick="ToggleSidebar">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <!-- Dashboard -->
+            <div class="nav-section">
+                <a href="/" class="nav-item @(IsActive("/") ? "active" : "")">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+
+            <!-- Attendance Section -->
+            <div class="nav-section">
+                <button class="nav-group-header @(IsActiveGroup("attendance") ? "active" : "")" @onclick="@(() => ToggleNavGroup("attendance"))" type="button">
+                    <i class="fas fa-calendar-check"></i>
+                    <span>Attendance</span>
+                    <i class="fas fa-chevron-@(expandedGroups.Contains("attendance") ? "down" : "right")"></i>
+                </button>
+                @if (expandedGroups.Contains("attendance"))
+                {
+                    <div class="nav-submenu">
+                        <a href="/attendance/daily" class="nav-subitem @(IsActive("/attendance/daily") ? "active" : "")">
+                            <i class="fas fa-calendar-day"></i>
+                            <span>Daily Logs</span>
+                        </a>
+                        <a href="/attendance/pending-leave-requests" class="nav-subitem @(IsActive("/attendance/pending-leave-requests") ? "active" : "")">
+                            <i class="fas fa-clipboard-list"></i>
+                            <span>Pending Leave Requests</span>
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- Employee Section -->
+            <div class="nav-section">
+                <button class="nav-group-header @(IsActiveGroup("employee") ? "active" : "")" @onclick="@(() => ToggleNavGroup("employee"))" type="button">
+                    <i class="fas fa-users"></i>
+                    <span>Employee</span>
+                    <i class="fas fa-chevron-@(expandedGroups.Contains("employee") ? "down" : "right")"></i>
+                </button>
+                @if (expandedGroups.Contains("employee"))
+                {
+                    <div class="nav-submenu">
+                        <a href="/employee/records" class="nav-subitem @(IsActive("/employee/records") || IsActive("/employee/edit") || IsActive("/employee/details") ? "active" : "")">
+                            <i class="fas fa-address-card"></i>
+                            <span>Records</span>
+                        </a>
+                        <a href="/employee/departments" class="nav-subitem @(IsActive("/employee/departments") ? "active" : "")">
+                            <i class="fas fa-sitemap"></i>
+                            <span>Departments</span>
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- Finance Section -->
+            <div class="nav-section">
+                <button class="nav-group-header @(IsActiveGroup("finance") ? "active" : "")" @onclick="@(() => ToggleNavGroup("finance"))" type="button">
+                    <i class="fas fa-money-bill-wave"></i>
+                    <span>Finance</span>
+                    <i class="fas fa-chevron-@(expandedGroups.Contains("finance") ? "down" : "right")"></i>
+                </button>
+                @if (expandedGroups.Contains("finance"))
+                {
+                    <div class="nav-submenu">
+                        <a href="/finance/payroll" class="nav-subitem @(IsActive("/finance/payroll") ? "active" : "")">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                            <span>Payroll</span>
+                        </a>
+                        <a href="/finance/deductions" class="nav-subitem @(IsActive("/finance/deductions") ? "active" : "")">
+                            <i class="fas fa-receipt"></i>
+                            <span>Deductions</span>
+                        </a>
+                        <a href="/finance/budget" class="nav-subitem @(IsActive("/finance/budget") ? "active" : "")">
+                            <i class="fas fa-calculator"></i>
+                            <span>Budget</span>
+                        </a>
+                        <a href="/finance/transactions" class="nav-subitem @(IsActive("/finance/transactions") ? "active" : "")">
+                            <i class="fas fa-exchange-alt"></i>
+                            <span>Transactions</span>
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- Admin Section -->
+            <div class="nav-section">
+                <button class="nav-group-header @(IsActiveGroup("admin") ? "active" : "")" @onclick="@(() => ToggleNavGroup("admin"))" type="button">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Admin</span>
+                    <i class="fas fa-chevron-@(expandedGroups.Contains("admin") ? "down" : "right")"></i>
+                </button>
+                @if (expandedGroups.Contains("admin"))
+                {
+                    <div class="nav-submenu">
+                        <a href="/admin/users" class="nav-subitem @(IsActive("/admin/users") ? "active" : "")">
+                            <i class="fas fa-users-cog"></i>
+                            <span>User Management</span>
+                        </a>
+                        <a href="/admin/create-user" class="nav-subitem @(IsActive("/admin/create-user") ? "active" : "")">
+                            <i class="fas fa-user-plus"></i>
+                            <span>Create User</span>
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- Settings -->
+            <div class="nav-section">
+                <a href="/settings" class="nav-item @(IsActive("/settings") ? "active" : "")">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="sidebar-logout-btn" @onclick="HandleLogout" title="Logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Overlay for mobile -->
+    @if (isSidebarOpen && isMobile)
+    {
+        <div class="sidebar-overlay" @onclick="ToggleSidebar"></div>
+    }
+
+    <!-- Main Content -->
+    <div class="main-content @(isSidebarOpen ? "" : "sidebar-closed")">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button class="toggle-sidebar-btn" @onclick="ToggleSidebar" title="Toggle Sidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            
+            <div class="top-bar-right">
+                <!-- User Profile Section -->
+                <div class="user-profile-section">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-info-compact">
+                        <div class="user-name-compact">@userName</div>
+                        <div class="user-role-compact">Administrator</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content Wrapper -->
+        <main>
+            <div>
+                <!-- Page Content -->
+                @Body
+            </div>
+        </main>
+    </div>
+</div>
+
+@code {
+    private bool isSidebarOpen = true;
+    private bool isMobile = false;
+    private string userName = "Administrator";
+    private List<string> expandedGroups = new List<string> { "attendance", "employee", "finance" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isMobile = await JSRuntime.InvokeAsync<bool>("isMobileDevice");
+        }
+        catch
+        {
+            isMobile = false;
+        }
+        
+        if (isMobile)
+        {
+            isSidebarOpen = false;
+        }
+
+        // Load current user email
+        var userEmail = await AuthenticationService.GetCurrentUserEmailAsync();
+        if (!string.IsNullOrEmpty(userEmail))
+        {
+            userName = userEmail; // Display email as user name
+        }
+    }
+
+    private void ToggleSidebar()
+    {
+        isSidebarOpen = !isSidebarOpen;
+        StateHasChanged();
+    }
+
+    private void ToggleNavGroup(string group)
+    {
+        if (expandedGroups.Contains(group))
+        {
+            expandedGroups.Remove(group);
+        }
+        else
+        {
+            expandedGroups.Add(group);
+        }
+        StateHasChanged();
+    }
+
+    private void OnSearchChange(KeyboardEventArgs e)
+    {
+        // Handle search functionality
+        Console.WriteLine($"Search input: {e.Key}");
+    }
+
+    private string GetInitials(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return "?";
+        var parts = name.Split(' ');
+        return string.Concat(parts.Select(p => p[0])).ToUpper();
+    }
+
+    private async Task HandleLogout()
+    {
+        await AuthenticationService.LogoutAsync();
+        await AuthStateProvider.MarkUserAsLoggedOut();
+        NavigationManager.NavigateTo("/login");
+    }
+
+    private bool IsActive(string path)
+    {
+        var currentUri = NavigationManager.Uri;
+        var baseUri = NavigationManager.BaseUri;
+        var relativePath = currentUri.Replace(baseUri, "/");
+        
+        // Remove query string
+        if (relativePath.Contains("?"))
+        {
+            relativePath = relativePath.Substring(0, relativePath.IndexOf("?"));
+        }
+
+        // Exact match for root
+        if (path == "/" && relativePath == "/")
+            return true;
+
+        // Starts with for other paths
+        if (path != "/" && relativePath.StartsWith(path))
+            return true;
+
+        return false;
+    }
+
+    private bool IsActiveGroup(string group)
+    {
+        var currentUri = NavigationManager.Uri;
+        var baseUri = NavigationManager.BaseUri;
+        var relativePath = currentUri.Replace(baseUri, "/");
+
+        return group switch
+        {
+            "attendance" => relativePath.StartsWith("/attendance"),
+            "employee" => relativePath.StartsWith("/employee") || relativePath.StartsWith("/admin/create-user"),
+            "finance" => relativePath.StartsWith("/finance"),
+            _ => false
+        };
+    }
+
+    void IDisposable.Dispose()
+    {
+        // Cleanup if needed
+    }
+}

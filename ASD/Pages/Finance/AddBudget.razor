@@ -1,0 +1,201 @@
+@page "/finance/budget/add"
+@layout Shared.MainLayout
+@inject NavigationManager NavigationManager
+@inject ASD.Services.BudgetService BudgetService
+@inject ASD.Services.SyncService SyncService
+@using ASD.Models
+
+<PageTitle>Add Budget</PageTitle>
+
+<div class="page-header">
+    <h1>Add New Budget</h1>
+    <p class="text-muted">Create a new budget allocation for a department</p>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" @onclick="@(() => errorMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Budget Details</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Department</label>
+                    <select class="form-select" @bind="department">
+                        <option value="">-- Select Department --</option>
+                        <option value="IT">IT</option>
+                        <option value="Human Resources">Human Resources</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Operations">Operations</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Fiscal Year</label>
+                    <input type="number" class="form-control" @bind="fiscalYear" placeholder="2025">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Total Budget Amount</label>
+                    <input type="number" class="form-control" @bind="totalBudget" placeholder="0.00" step="0.01">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Budget Category</label>
+                    <select class="form-select" @bind="category">
+                        <option value="Operations">Operations</option>
+                        <option value="Salaries">Salaries</option>
+                        <option value="Equipment">Equipment</option>
+                        <option value="Training">Training</option>
+                        <option value="Maintenance">Maintenance</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" class="form-control" @bind="startDate">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">End Date</label>
+                    <input type="date" class="form-control" @bind="endDate">
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" @bind="description" rows="3" placeholder="Budget description and purpose..."></textarea>
+        </div>
+
+        <div class="mb-3">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="approved" @bind="isApproved">
+                <label class="form-check-label" for="approved">
+                    Mark as Approved
+                </label>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" @onclick="SaveBudget">
+                <i class="fas fa-save me-2"></i> Save Budget
+            </button>
+            <button class="btn btn-secondary" @onclick="@(() => NavigationManager.NavigateTo("/finance/budget"))">
+                <i class="fas fa-arrow-left me-2"></i> Back
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string department = "";
+    private int fiscalYear = DateTime.Now.Year;
+    private decimal totalBudget = 0;
+    private string category = "Operations";
+    private DateTime startDate = DateTime.Now;
+    private DateTime endDate = DateTime.Now.AddYears(1);
+    private string description = "";
+    private bool isApproved = false;
+    private string successMessage = "";
+    private string errorMessage = "";
+
+    private async Task SaveBudget()
+    {
+        if (string.IsNullOrEmpty(department))
+        {
+            errorMessage = "Please select a department";
+            return;
+        }
+
+        if (totalBudget <= 0)
+        {
+            errorMessage = "Budget amount must be greater than 0";
+            return;
+        }
+
+        if (endDate <= startDate)
+        {
+            errorMessage = "End date must be after start date";
+            return;
+        }
+
+        try
+        {
+            Console.WriteLine($"[ADD_BUDGET] Saving budget for department: {department}");
+            
+            // Create budget record
+            var budget = new ASD.Models.Budget
+            {
+                DepartmentName = department,
+                AllocatedAmount = totalBudget,
+                SpentAmount = 0,
+                FiscalYear = fiscalYear.ToString(),
+                Status = isApproved ? "Active" : "Pending",
+                Notes = description,
+                CreatedDate = DateTime.Now
+            };
+
+            // Save to database
+            var result = await BudgetService.CreateBudgetAsync(budget);
+
+            if (result == null)
+            {
+                errorMessage = $"Budget for {department} already exists for {fiscalYear}";
+                return;
+            }
+
+            successMessage = $"Budget for {department} (₱{totalBudget:F2}) added successfully!";
+            
+            // Notify sync service
+            SyncService.NotifyEmployeesUpdated();
+            
+            // Reset form
+            department = "";
+            totalBudget = 0;
+            category = "Operations";
+            startDate = DateTime.Now;
+            endDate = DateTime.Now.AddYears(1);
+            description = "";
+            isApproved = false;
+
+            // Redirect after 2 seconds
+            await Task.Delay(2000);
+            NavigationManager.NavigateTo("/finance/budget");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error saving budget: {ex.Message}";
+            Console.WriteLine($"[ADD_BUDGET] Error: {ex}");
+        }
+    }
+}

@@ -1,0 +1,810 @@
+@page "/cashier/staff"
+@using ASD.Services
+@using ASD.Models
+@inject CashierService CashierService
+@inject SyncService SyncService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+@implements IAsyncDisposable
+
+<style>
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        color: #fff;
+        font-size: 2rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .page-header p {
+        color: #adb5bd;
+        font-size: 0.95rem;
+    }
+
+    .card {
+        background-color: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-header {
+        background-color: #222;
+        border-bottom: 1px solid #333;
+        padding: 1.5rem;
+    }
+
+    .card-header h5 {
+        color: #fff;
+        margin: 0;
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .table {
+        color: #fff;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        background-color: #222;
+        border-bottom: 2px solid #444;
+        color: #adb5bd;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        padding: 1rem;
+    }
+
+    .table tbody td {
+        border-bottom: 1px solid #333;
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background-color: #222;
+    }
+
+    .btn {
+        border-radius: 6px;
+        font-weight: 500;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
+
+    .btn-primary {
+        background-color: #0d6efd;
+        border: none;
+        color: #fff;
+    }
+
+    .btn-primary:hover {
+        background-color: #0b5ed7;
+    }
+
+    .btn-sm {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.85rem;
+    }
+
+    .btn-warning {
+        background-color: #ffc107;
+        border: none;
+        color: #000;
+    }
+
+    .btn-warning:hover {
+        background-color: #ffb800;
+    }
+
+    .btn-danger {
+        background-color: #dc3545;
+        border: none;
+        color: #fff;
+    }
+
+    .btn-danger:hover {
+        background-color: #c82333;
+    }
+
+    .badge {
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .badge-success {
+        background-color: #198754;
+        color: #fff;
+    }
+
+    .badge-warning {
+        background-color: #ffc107;
+        color: #000;
+    }
+
+    .badge-danger {
+        background-color: #dc3545;
+        color: #fff;
+    }
+
+    .spinner-border {
+        color: #0d6efd;
+    }
+
+    .alert {
+        border-radius: 6px;
+        border: none;
+        padding: 1rem;
+    }
+
+    .alert-info {
+        background-color: #0d3b66;
+        color: #cfe2ff;
+    }
+
+    .alert-success {
+        background-color: #0f3622;
+        color: #d1e7dd;
+    }
+
+    .alert-danger {
+        background-color: #3d1f1f;
+        color: #f8d7da;
+    }
+
+    .d-flex {
+        display: flex;
+    }
+
+    .justify-content-between {
+        justify-content: space-between;
+    }
+
+    .align-items-center {
+        align-items: center;
+    }
+
+    .gap-2 {
+        gap: 0.5rem;
+    }
+
+    .mb-4 {
+        margin-bottom: 1.5rem;
+    }
+
+    .me-2 {
+        margin-right: 0.5rem;
+    }
+
+    .mt-3 {
+        margin-top: 1rem;
+    }
+
+    .py-5 {
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .text-muted {
+        color: #adb5bd;
+    }
+
+    .form-control {
+        background-color: #222;
+        border: 1px solid #444;
+        color: #fff;
+        border-radius: 6px;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .form-control::placeholder {
+        color: #666;
+    }
+
+    .form-control:focus {
+        background-color: #222;
+        border-color: #0d6efd;
+        color: #fff;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+</style>
+
+<div class="page-header">
+    <h1>Cashier Management</h1>
+    <p class="text-muted">Manage non-teaching staff cashiers</p>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex gap-2" style="flex: 1;">
+        <input type="text" class="form-control" placeholder="Search cashiers..." style="max-width: 300px;" value="@searchTerm" @oninput="@((ChangeEventArgs e) => { searchTerm = e.Value?.ToString() ?? ""; FilterCashiers(); })">
+    </div>
+    <button class="btn btn-primary" @onclick="NavigateToCashierForm">
+        <i class="fas fa-plus me-2"></i> Add Cashier
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Cashier Staff List</h5>
+    </div>
+    <div class="card-body">
+        @if (isLoading)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">Loading cashiers...</p>
+            </div>
+        }
+        else if (filteredCashiers.Count == 0)
+        {
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle me-2"></i> No cashiers found. <a href="/cashier/add" style="color: #0d6efd;">Add a new cashier</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Cashier ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Position</th>
+                            <th>Float Amount</th>
+                            <th>Status</th>
+                            <th>Hire Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cashier in filteredCashiers)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@cashier.CashierId</strong>
+                                </td>
+                                <td>@cashier.FirstName @cashier.LastName</td>
+                                <td>@cashier.Email</td>
+                                <td>@cashier.Department</td>
+                                <td>@cashier.Position</td>
+                                <td><strong>₱@cashier.FloatAmount.ToString("F2")</strong></td>
+                                <td>
+                                    @if (cashier.Status == "Active")
+                                    {
+                                        <span class="badge badge-success">
+                                            <i class="fas fa-check-circle me-1"></i> Active
+                                        </span>
+                                    }
+                                    else if (cashier.Status == "On Leave")
+                                    {
+                                        <span class="badge badge-warning">
+                                            <i class="fas fa-calendar-times me-1"></i> On Leave
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger">
+                                            <i class="fas fa-ban me-1"></i> Inactive
+                                        </span>
+                                    }
+                                </td>
+                                <td>@cashier.HireDate.ToString("MMM dd, yyyy")</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" @onclick="@(() => EditCashier(cashier.Id))">
+                                        <i class="fas fa-edit"></i> Edit
+                                    </button>
+                                    <button class="btn btn-sm btn-warning" @onclick="@(() => ArchiveCashier(cashier.Id))">
+                                        <i class="fas fa-archive"></i> Archive
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success mt-3" role="alert">
+        <i class="fas fa-check-circle me-2"></i> @successMessage
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger mt-3" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i> @errorMessage
+    </div>
+}
+
+<!-- Cashier Modal -->
+@if (showModal)
+{
+    <div class="modal-overlay" @onclick="CloseModal">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h5 class="modal-title">@(isEditing ? "Edit Cashier" : "Add New Cashier")</h5>
+                <button type="button" class="btn-close" @onclick="CloseModal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group mb-3">
+                    <label class="form-label">Cashier ID</label>
+                    <input type="text" class="form-control" @bind="modalCashier.CashierId" placeholder="e.g., CSH001">
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" @bind="modalCashier.FirstName" placeholder="First name">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" @bind="modalCashier.LastName" placeholder="Last name">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" @bind="modalCashier.Email" placeholder="cashier@example.com">
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" @bind="modalCashier.PhoneNumber" placeholder="+63 9XX XXX XXXX">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Department</label>
+                            <input type="text" class="form-control" @bind="modalCashier.Department" placeholder="e.g., Finance">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Position</label>
+                            <input type="text" class="form-control" @bind="modalCashier.Position" placeholder="e.g., Cashier">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Float Amount (₱)</label>
+                            <input type="number" class="form-control" @bind="modalCashier.FloatAmount" placeholder="0.00" step="0.01">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Hire Date</label>
+                            <input type="date" class="form-control" @bind="modalCashier.HireDate">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" @bind="modalCashier.Status">
+                                <option value="Active">Active</option>
+                                <option value="On Leave">On Leave</option>
+                                <option value="Inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group mb-3">
+                    <label class="form-label">Remarks</label>
+                    <textarea class="form-control" @bind="modalCashier.Remarks" placeholder="Additional notes..." rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                <button type="button" class="btn btn-primary" @onclick="SaveCashier" disabled="@isSaving">
+                    @if (isSaving)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                        <span>Saving...</span>
+                    }
+                    else
+                    {
+                        <span>@(isEditing ? "Update" : "Add") Cashier</span>
+                    }
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .modal-content {
+        background-color: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        max-width: 600px;
+        width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        background-color: #222;
+        border-bottom: 1px solid #333;
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-title {
+        color: #fff;
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .btn-close {
+        background: none;
+        border: none;
+        color: #adb5bd;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+
+    .btn-close:hover {
+        color: #fff;
+    }
+
+    .modal-body {
+        padding: 1.5rem;
+    }
+
+    .modal-footer {
+        background-color: #222;
+        border-top: 1px solid #333;
+        padding: 1rem 1.5rem;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+
+    .form-label {
+        color: #fff;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-select {
+        background-color: #222;
+        border: 1px solid #444;
+        color: #fff;
+        border-radius: 6px;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .form-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+
+    .form-select option {
+        background-color: #222;
+        color: #fff;
+    }
+
+    .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    .col-md-6 {
+        grid-column: span 1;
+    }
+
+    .spinner-border-sm {
+        width: 1rem;
+        height: 1rem;
+    }
+</style>
+
+@code {
+    private List<Cashier> cashiers = new();
+    private List<Cashier> filteredCashiers = new();
+    private string searchTerm = "";
+    private bool isLoading = true;
+    private string successMessage = "";
+    private string errorMessage = "";
+    private DateTime _lastRefreshTime = DateTime.MinValue;
+    private const int REFRESH_DEBOUNCE_MS = 1000;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SyncService.OnEmployeesUpdated += OnDataUpdated;
+        await LoadCashiers();
+    }
+
+    private async void OnDataUpdated(object? sender, EventArgs e)
+    {
+        if ((DateTime.Now - _lastRefreshTime).TotalMilliseconds < REFRESH_DEBOUNCE_MS)
+        {
+            Console.WriteLine("[CASHIER_PAGE] Refresh debounced - too soon");
+            return;
+        }
+
+        _lastRefreshTime = DateTime.Now;
+        Console.WriteLine("[CASHIER_PAGE] Data updated - refreshing cashier list");
+        await LoadCashiers();
+    }
+
+    public void Dispose()
+    {
+        SyncService.OnEmployeesUpdated -= OnDataUpdated;
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        SyncService.OnEmployeesUpdated -= OnDataUpdated;
+        await Task.CompletedTask;
+    }
+
+    private async Task LoadCashiers()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine("[CASHIER_PAGE] Loading cashiers...");
+            cashiers = await CashierService.GetAllCashiersAsync();
+            FilterCashiers();
+            Console.WriteLine($"[CASHIER_PAGE] Loaded {cashiers.Count} cashiers");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CASHIER_PAGE] Error loading cashiers: {ex.Message}");
+            errorMessage = "Failed to load cashiers";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void FilterCashiers()
+    {
+        filteredCashiers = cashiers
+            .Where(c =>
+                string.IsNullOrEmpty(searchTerm) ||
+                c.FirstName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                c.LastName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                c.Email.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                c.CashierId.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                c.Department.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
+            )
+            .ToList();
+
+        StateHasChanged();
+    }
+
+    private bool showModal = false;
+    private bool isEditing = false;
+    private Cashier modalCashier = new();
+    private bool isSaving = false;
+
+    private void OpenAddModal()
+    {
+        Console.WriteLine("[CASHIER_PAGE] Opening add cashier modal");
+        isEditing = false;
+        modalCashier = new Cashier { HireDate = DateTime.Now, Status = "Active", IsActive = true };
+        showModal = true;
+        StateHasChanged();
+    }
+
+    private void OpenEditModal(int cashierId)
+    {
+        Console.WriteLine($"[CASHIER_PAGE] Opening edit modal for cashier ID: {cashierId}");
+        var cashier = cashiers.FirstOrDefault(c => c.Id == cashierId);
+        if (cashier != null)
+        {
+            isEditing = true;
+            modalCashier = new Cashier
+            {
+                Id = cashier.Id,
+                CashierId = cashier.CashierId,
+                FirstName = cashier.FirstName,
+                LastName = cashier.LastName,
+                Email = cashier.Email,
+                PhoneNumber = cashier.PhoneNumber,
+                Department = cashier.Department,
+                Position = cashier.Position,
+                FloatAmount = cashier.FloatAmount,
+                Status = cashier.Status,
+                HireDate = cashier.HireDate,
+                Remarks = cashier.Remarks,
+                IsActive = cashier.IsActive
+            };
+            showModal = true;
+            StateHasChanged();
+        }
+    }
+
+    private void CloseModal()
+    {
+        Console.WriteLine("[CASHIER_PAGE] Closing modal");
+        showModal = false;
+        modalCashier = new();
+        isSaving = false;
+        StateHasChanged();
+    }
+
+    private async Task SaveCashier()
+    {
+        Console.WriteLine("[CASHIER_PAGE] SaveCashier called");
+        Console.WriteLine($"[CASHIER_PAGE] Form data - FirstName: {modalCashier.FirstName}, LastName: {modalCashier.LastName}, Email: {modalCashier.Email}, CashierId: {modalCashier.CashierId}");
+
+        if (string.IsNullOrWhiteSpace(modalCashier.FirstName) || string.IsNullOrWhiteSpace(modalCashier.LastName))
+        {
+            errorMessage = "First name and last name are required";
+            Console.WriteLine($"[CASHIER_PAGE] Validation failed: {errorMessage}");
+            StateHasChanged();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(modalCashier.Email))
+        {
+            errorMessage = "Email is required";
+            Console.WriteLine($"[CASHIER_PAGE] Validation failed: {errorMessage}");
+            StateHasChanged();
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(modalCashier.CashierId))
+        {
+            errorMessage = "Cashier ID is required";
+            Console.WriteLine($"[CASHIER_PAGE] Validation failed: {errorMessage}");
+            StateHasChanged();
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = "";
+        successMessage = "";
+        StateHasChanged();
+
+        try
+        {
+            if (isEditing)
+            {
+                Console.WriteLine($"[CASHIER_PAGE] Updating cashier: {modalCashier.FirstName} {modalCashier.LastName}");
+                bool result = await CashierService.UpdateCashierAsync(modalCashier);
+                if (result)
+                {
+                    successMessage = "Cashier updated successfully!";
+                    Console.WriteLine("[CASHIER_PAGE] Cashier updated successfully");
+                    SyncService.NotifyEmployeesUpdated();
+                    await Task.Delay(1000);
+                    CloseModal();
+                    await LoadCashiers();
+                }
+                else
+                {
+                    errorMessage = "Failed to update cashier";
+                    Console.WriteLine("[CASHIER_PAGE] Update returned false");
+                }
+            }
+            else
+            {
+                Console.WriteLine($"[CASHIER_PAGE] Creating cashier: {modalCashier.FirstName} {modalCashier.LastName}");
+                var result = await CashierService.CreateCashierAsync(modalCashier);
+                if (result != null)
+                {
+                    successMessage = "Cashier added successfully!";
+                    Console.WriteLine("[CASHIER_PAGE] Cashier created successfully");
+                    SyncService.NotifyEmployeesUpdated();
+                    await Task.Delay(1000);
+                    CloseModal();
+                    await LoadCashiers();
+                }
+                else
+                {
+                    errorMessage = "Failed to add cashier. Email may already exist.";
+                    Console.WriteLine("[CASHIER_PAGE] Create returned null");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CASHIER_PAGE] Error saving cashier: {ex.Message}");
+            Console.WriteLine($"[CASHIER_PAGE] Stack trace: {ex.StackTrace}");
+            errorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    private void NavigateToCashierForm()
+    {
+        OpenAddModal();
+    }
+
+    private void EditCashier(int cashierId)
+    {
+        OpenEditModal(cashierId);
+    }
+
+    private async Task ArchiveCashier(int cashierId)
+    {
+        try
+        {
+            Console.WriteLine($"[CASHIER_PAGE] Archiving cashier ID: {cashierId}");
+
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to archive this cashier? This action cannot be undone.");
+            
+            if (!confirmed)
+            {
+                Console.WriteLine($"[CASHIER_PAGE] Archive cancelled by user");
+                return;
+            }
+
+            bool result = await CashierService.DeleteCashierAsync(cashierId);
+
+            if (result)
+            {
+                Console.WriteLine($"[CASHIER_PAGE] Cashier archived successfully");
+                successMessage = "Cashier archived successfully";
+                SyncService.NotifyEmployeesUpdated();
+                await LoadCashiers();
+            }
+            else
+            {
+                errorMessage = "Failed to archive cashier";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CASHIER_PAGE] Error archiving cashier: {ex.Message}");
+            errorMessage = "Error deleting cashier";
+        }
+    }
+}

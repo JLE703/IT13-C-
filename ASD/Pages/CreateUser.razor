@@ -1,0 +1,921 @@
+@page "/admin/create-user"
+@layout Shared.MainLayout
+@using System.ComponentModel.DataAnnotations
+@using ASD.Services
+@using ASD.Models
+@using ASD.Data
+@using static ASD.Services.DepartmentService
+@inject NavigationManager NavigationManager
+@inject IAuthenticationService AuthenticationService
+@inject EmployeeService EmployeeService
+@inject ApplicationDbContext DbContext
+@inject DepartmentService DepartmentService
+@inject PayrollService PayrollService
+@inject SyncService SyncService
+@inject IRoleAuthorizationService RoleAuthorizationService
+
+<PageTitle>Create User Account - Admin</PageTitle>
+
+<style>
+    :root {
+        --dark-bg: #1a1f2e;
+        --darker-bg: #0f1419;
+        --card-bg: #252d3d;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --accent-purple: #7c3aed;
+        --accent-blue: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+    }
+
+    .create-user-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 0.5rem 0;
+    }
+
+    .page-header p {
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    .form-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .form-section {
+        margin-bottom: 2rem;
+    }
+
+    .form-section-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid rgba(124, 58, 237, 0.3);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: var(--accent-purple);
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .alert {
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+    }
+
+    .alert-error {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+    }
+
+    .alert-info {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        color: #93c5fd;
+    }
+
+    .alert-icon {
+        font-size: 1.2rem;
+        flex-shrink: 0;
+        margin-top: 0.2rem;
+    }
+
+    .button-group {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: none;
+        font-size: 0.95rem;
+    }
+
+    .btn-primary {
+        background: var(--accent-purple);
+        color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+        background: #6d28d9;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+    }
+
+    .btn-primary:disabled {
+        background: rgba(124, 58, 237, 0.5);
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .btn-secondary {
+        background: rgba(139, 92, 246, 0.1);
+        color: var(--text-secondary);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: var(--accent-purple);
+        color: var(--text-primary);
+    }
+
+    .loading-spinner {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-right: 0.5rem;
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .info-box {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        border-radius: 8px;
+        padding: 1rem;
+        color: #93c5fd;
+        font-size: 0.9rem;
+    }
+
+    .step-indicator {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        align-items: center;
+    }
+
+    .step {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .step-number {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(124, 58, 237, 0.2);
+        border: 2px solid rgba(124, 58, 237, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-primary);
+        font-weight: 600;
+    }
+
+    .step.active .step-number {
+        background: var(--accent-purple);
+        border-color: var(--accent-purple);
+    }
+
+    .step.completed .step-number {
+        background: var(--success);
+        border-color: var(--success);
+    }
+
+    .step-label {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .step.active .step-label {
+        color: var(--text-primary);
+        font-weight: 600;
+    }
+
+    .step-divider {
+        flex: 1;
+        height: 2px;
+        background: rgba(124, 58, 237, 0.2);
+        margin: 0 0.5rem;
+    }
+
+    .salary-summary {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .salary-summary h4 {
+        color: var(--text-primary);
+        margin: 0 0 1rem 0;
+    }
+
+    .salary-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid rgba(16, 185, 129, 0.2);
+    }
+
+    .salary-row:last-child {
+        border-bottom: none;
+    }
+
+    .salary-label {
+        color: var(--text-secondary);
+    }
+
+    .salary-value {
+        color: #6ee7b7;
+        font-weight: 600;
+    }
+</style>
+
+@if (!isAuthorized)
+{
+    <div style="display: flex; align-items: center; justify-content: center; height: 100vh; background: #1a1f2e;">
+        <div style="text-align: center; max-width: 500px;">
+            <div style="color: #ef4444; font-size: 3rem; margin-bottom: 1rem;">
+                <i class="fas fa-lock"></i>
+            </div>
+            <h2 style="color: #ffffff; margin-bottom: 0.5rem;">Access Denied</h2>
+            <p style="color: #a0a9c9; margin-bottom: 2rem;">Only SuperAdmin users can create new user accounts. Please contact your SuperAdmin for assistance.</p>
+            <button class="btn btn-primary" @onclick="@(() => NavigationManager.NavigateTo("/"))">
+                <i class="fas fa-home me-2"></i> Go to Dashboard
+            </button>
+        </div>
+    </div>
+}
+else
+{
+<div class="create-user-container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1><i class="fas fa-user-plus me-2"></i>Create New User Account</h1>
+        <p>Complete user profile including account credentials, employee information, and salary details</p>
+    </div>
+
+    <!-- Form Card -->
+    <div class="form-card">
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success">
+                <div class="alert-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div>@successMessage</div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-error">
+                <div class="alert-icon">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <div>@errorMessage</div>
+            </div>
+        }
+
+        <EditForm Model="@combinedModel" OnValidSubmit="@HandleCreateUser">
+            <DataAnnotationsValidator />
+
+            <!-- Account Credentials Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="fas fa-key me-2"></i>Account Credentials
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.Email" placeholder="user@example.com" type="email" />
+                        <ValidationMessage For="@(() => combinedModel.Email)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Employee ID</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.EmployeeId" placeholder="EMP001" />
+                        <ValidationMessage For="@(() => combinedModel.EmployeeId)" />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.Password" placeholder="Minimum 8 characters" type="password" />
+                        <ValidationMessage For="@(() => combinedModel.Password)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.ConfirmPassword" placeholder="Re-enter password" type="password" />
+                        <ValidationMessage For="@(() => combinedModel.ConfirmPassword)" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personal Information Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="fas fa-user me-2"></i>Personal Information
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">First Name</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.FirstName" placeholder="John" />
+                        <ValidationMessage For="@(() => combinedModel.FirstName)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Last Name</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.LastName" placeholder="Doe" />
+                        <ValidationMessage For="@(() => combinedModel.LastName)" />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Date of Birth</label>
+                        <InputDate class="form-input" @bind-Value="combinedModel.DateOfBirth" />
+                        <ValidationMessage For="@(() => combinedModel.DateOfBirth)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Gender</label>
+                        <InputSelect class="form-input" @bind-Value="combinedModel.Gender">
+                            <option value="">Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </InputSelect>
+                        <ValidationMessage For="@(() => combinedModel.Gender)" />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.Phone" placeholder="+63 912 345 6789" />
+                        <ValidationMessage For="@(() => combinedModel.Phone)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Blood Group</label>
+                        <InputSelect class="form-input" @bind-Value="combinedModel.BloodGroup">
+                            <option value="">Select blood group</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                        </InputSelect>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Marital Status</label>
+                    <InputSelect class="form-input" @bind-Value="combinedModel.MaritalStatus">
+                        <option value="">Select marital status</option>
+                        <option value="Single">Single</option>
+                        <option value="Married">Married</option>
+                        <option value="Divorced">Divorced</option>
+                        <option value="Widowed">Widowed</option>
+                    </InputSelect>
+                </div>
+            </div>
+
+            <!-- Address Information Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="fas fa-map-marker-alt me-2"></i>Address Information
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Street Address</label>
+                    <InputText class="form-input" @bind-Value="combinedModel.Address" placeholder="123 Main Street" />
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">City</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.City" placeholder="Manila" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">State/Province</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.State" placeholder="Metro Manila" />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Country</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.Country" placeholder="Philippines" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Postal Code</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.PostalCode" placeholder="1000" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Employment Details Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="fas fa-briefcase me-2"></i>Employment Details
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Department</label>
+                        <select class="form-input" @onchange="OnDepartmentChanged" value="@combinedModel.Department">
+                            <option value="">Select department</option>
+                            @foreach (var dept in availableDepartments)
+                            {
+                                <option value="@dept.Name">@dept.Name</option>
+                            }
+                        </select>
+                        <ValidationMessage For="@(() => combinedModel.Department)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Position/Job Title</label>
+                        <InputSelect class="form-input" @bind-Value="combinedModel.Position" disabled="@(string.IsNullOrEmpty(combinedModel.Department))">
+                            <option value="">@(string.IsNullOrEmpty(combinedModel.Department) ? "Select department first" : "Select position")</option>
+                            @foreach (var position in availablePositions)
+                            {
+                                <option value="@position">@position</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => combinedModel.Position)" />
+                        @if (string.IsNullOrEmpty(combinedModel.Department))
+                        {
+                            <small style="color: var(--text-secondary); display: block; margin-top: 0.25rem;">
+                                <i class="fas fa-info-circle me-1"></i>Please select a department first
+                            </small>
+                        }
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Employment Type</label>
+                        <InputSelect class="form-input" @bind-Value="combinedModel.EmploymentType">
+                            <option value="">Select employment type</option>
+                            <option value="Full-Time">Full-Time</option>
+                            <option value="Part-Time">Part-Time</option>
+                            <option value="Contract">Contract</option>
+                            <option value="Temporary">Temporary</option>
+                            <option value="Intern">Intern</option>
+                        </InputSelect>
+                        <ValidationMessage For="@(() => combinedModel.EmploymentType)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Joining Date</label>
+                        <InputDate class="form-input" @bind-Value="combinedModel.JoiningDate" />
+                        <ValidationMessage For="@(() => combinedModel.JoiningDate)" />
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Work Schedule</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.WorkSchedule" placeholder="Monday to Friday, 9AM - 5PM" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Manager Name</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.ManagerName" placeholder="John Smith" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Job Description</label>
+                    <InputTextArea class="form-input" @bind-Value="combinedModel.JobDescription" placeholder="Brief description of responsibilities..." rows="3" />
+                </div>
+            </div>
+
+            <!-- Salary & Payroll Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="fas fa-money-bill-wave me-2"></i>Salary & Payroll Information
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Basic Salary (₱)</label>
+                        <InputNumber class="form-input" @bind-Value="combinedModel.BasicSalary" placeholder="0.00" />
+                        <ValidationMessage For="@(() => combinedModel.BasicSalary)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Payroll Period</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.PayrollPeriod" placeholder="2024-12" />
+                        <small style="color: var(--text-secondary); display: block; margin-top: 0.25rem;">Format: YYYY-MM</small>
+                        <ValidationMessage For="@(() => combinedModel.PayrollPeriod)" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Payroll Status</label>
+                    <InputSelect class="form-input" @bind-Value="combinedModel.PayrollStatus">
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Paid">Paid</option>
+                    </InputSelect>
+                    <ValidationMessage For="@(() => combinedModel.PayrollStatus)" />
+                </div>
+            </div>
+
+            <!-- Emergency Contact Section -->
+            <div class="form-section">
+                <div class="form-section-title">
+                    <i class="fas fa-phone-alt me-2"></i>Emergency Contact
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Emergency Contact Name</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.EmergencyContactName" placeholder="Jane Doe" />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Emergency Contact Number</label>
+                        <InputText class="form-input" @bind-Value="combinedModel.EmergencyContactNumber" placeholder="+63 912 345 6789" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="button-group">
+                <button type="submit" class="btn btn-primary" disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span class="loading-spinner"></span>
+                        <span>Creating User Account...</span>
+                    }
+                    else
+                    {
+                        <span><i class="fas fa-user-plus me-2"></i>Create Complete User Profile</span>
+                    }
+                </button>
+                <button type="button" class="btn btn-secondary" @onclick="@(() => NavigationManager.NavigateTo("/user-management"))">
+                    <i class="fas fa-times me-2"></i>Cancel
+                </button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+}
+
+@code {
+    private string errorMessage = string.Empty;
+    private string successMessage = string.Empty;
+    private bool isLoading = false;
+    private bool isAuthorized = false;
+    private List<DepartmentInfo> availableDepartments = new();
+    private List<string> availablePositions = new();
+
+    private CombinedUserModel combinedModel = new();
+
+    public class CombinedUserModel
+    {
+        // Account Credentials
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Employee ID is required")]
+        public string EmployeeId { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please confirm your password")]
+        [Compare("Password", ErrorMessage = "Passwords do not match")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+
+        // Personal Information
+        [Required(ErrorMessage = "First name is required")]
+        public string FirstName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Last name is required")]
+        public string LastName { get; set; } = string.Empty;
+
+        public DateTime DateOfBirth { get; set; } = DateTime.Today.AddYears(-25);
+
+        public string Gender { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Phone number is required")]
+        public string Phone { get; set; } = string.Empty;
+
+        public string BloodGroup { get; set; } = string.Empty;
+
+        public string MaritalStatus { get; set; } = string.Empty;
+
+        // Address Information
+        public string Address { get; set; } = string.Empty;
+        public string City { get; set; } = string.Empty;
+        public string State { get; set; } = string.Empty;
+        public string Country { get; set; } = "Philippines";
+        public string PostalCode { get; set; } = string.Empty;
+
+        // Employment Details
+        [Required(ErrorMessage = "Position is required")]
+        public string Position { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Department is required")]
+        public string Department { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Employment type is required")]
+        public string EmploymentType { get; set; } = string.Empty;
+
+        public DateTime JoiningDate { get; set; } = DateTime.Today;
+
+        public string WorkSchedule { get; set; } = "Monday to Friday, 9AM - 5PM";
+
+        public string ManagerName { get; set; } = string.Empty;
+
+        public string JobDescription { get; set; } = string.Empty;
+
+        // Salary & Payroll
+        [Required(ErrorMessage = "Basic salary is required")]
+        [Range(0.01, double.MaxValue, ErrorMessage = "Basic salary must be greater than zero")]
+        public decimal BasicSalary { get; set; } = 0;
+
+        [Required(ErrorMessage = "Payroll period is required")]
+        public string PayrollPeriod { get; set; } = DateTime.Now.ToString("yyyy-MM");
+
+        [Required(ErrorMessage = "Payroll status is required")]
+        public string PayrollStatus { get; set; } = "Pending";
+
+        // Emergency Contact
+        public string EmergencyContactName { get; set; } = string.Empty;
+        public string EmergencyContactNumber { get; set; } = string.Empty;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Check if user is SuperAdmin
+            isAuthorized = await RoleAuthorizationService.IsSuperAdminAsync();
+            Console.WriteLine($"[CREATE_USER] User authorized: {isAuthorized}");
+            
+            if (!isAuthorized)
+            {
+                return;
+            }
+
+            Console.WriteLine("[CREATE_USER] Loading departments...");
+            availableDepartments = await DepartmentService.GetAllDepartmentsAsync();
+            Console.WriteLine($"[CREATE_USER] Loaded {availableDepartments.Count} departments");
+            
+            // Clear positions on load
+            availablePositions.Clear();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CREATE_USER] Error loading departments: {ex.Message}");
+            errorMessage = "Failed to load departments. Please try again.";
+        }
+    }
+
+    private async Task HandleCreateUser()
+    {
+        errorMessage = string.Empty;
+        successMessage = string.Empty;
+        isLoading = true;
+
+        try
+        {
+            Console.WriteLine("[CREATE_USER] Creating complete user profile...");
+
+            // Step 1: Create user account
+            var userRegistered = await AuthenticationService.RegisterAsync(
+                combinedModel.Email,
+                combinedModel.Password,
+                combinedModel.FirstName,
+                combinedModel.LastName
+            );
+
+            if (!userRegistered)
+            {
+                errorMessage = "Failed to create user account. Email may already be in use.";
+                isLoading = false;
+                return;
+            }
+
+            Console.WriteLine("[CREATE_USER] User account created successfully");
+
+            // Step 2: Create employee record with all details
+            var employee = new ASD.Models.Employee
+            {
+                EmployeeId = combinedModel.EmployeeId,
+                FirstName = combinedModel.FirstName,
+                LastName = combinedModel.LastName,
+                Email = combinedModel.Email,
+                Phone = combinedModel.Phone,
+                Position = combinedModel.Position,
+                Department = combinedModel.Department,
+                EmploymentType = combinedModel.EmploymentType,
+                WorkSchedule = combinedModel.WorkSchedule,
+                JoiningDate = combinedModel.JoiningDate,
+                IsActive = true,
+                PhotoUrl = "",
+                DateOfBirth = combinedModel.DateOfBirth,
+                Gender = combinedModel.Gender,
+                MaritalStatus = combinedModel.MaritalStatus,
+                BloodGroup = combinedModel.BloodGroup,
+                Address = combinedModel.Address,
+                City = combinedModel.City,
+                State = combinedModel.State,
+                Country = combinedModel.Country,
+                PostalCode = combinedModel.PostalCode,
+                EmergencyContactName = combinedModel.EmergencyContactName,
+                EmergencyContactNumber = combinedModel.EmergencyContactNumber,
+                ManagerName = combinedModel.ManagerName,
+                JobDescription = combinedModel.JobDescription
+            };
+
+            var createdEmployee = await EmployeeService.CreateEmployeeAsync(employee);
+
+            if (createdEmployee == null)
+            {
+                errorMessage = "User account created but failed to create employee record. Please contact support.";
+                isLoading = false;
+                return;
+            }
+
+            Console.WriteLine("[CREATE_USER] Employee record created successfully");
+
+            // Step 3: Create salary/payroll record
+            var payroll = new Payroll
+            {
+                EmployeeId = combinedModel.EmployeeId,
+                EmployeeName = $"{combinedModel.FirstName} {combinedModel.LastName}",
+                PayrollPeriod = combinedModel.PayrollPeriod,
+                BasicSalary = combinedModel.BasicSalary,
+                Allowances = 0,
+                Deductions = 0,
+                Tax = 0,
+                NetSalary = combinedModel.BasicSalary,
+                Status = combinedModel.PayrollStatus,
+                Remarks = "Initial salary record - created with user account",
+                CreatedDate = DateTime.Now
+            };
+
+            var createdPayroll = await PayrollService.CreatePayrollAsync(payroll);
+
+            if (createdPayroll == null)
+            {
+                errorMessage = "User and employee created but salary record failed. Please add salary manually.";
+                isLoading = false;
+                return;
+            }
+
+            Console.WriteLine("[CREATE_USER] Payroll record created successfully");
+
+            // Success!
+            successMessage = $"✅ Complete user profile created successfully! {combinedModel.FirstName} {combinedModel.LastName} can now log in with full employee and salary records.";
+            SyncService.NotifyEmployeesUpdated();
+            
+            // Reset form after delay
+            await Task.Delay(3000);
+            combinedModel = new();
+            successMessage = string.Empty;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CREATE_USER] Error creating user: {ex.Message}");
+            errorMessage = $"An error occurred: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+    
+    private async Task OnDepartmentChanged(ChangeEventArgs e)
+    {
+        try
+        {
+            var selectedDepartment = e.Value?.ToString();
+            Console.WriteLine($"[CREATE_USER] Department changed to: {selectedDepartment}");
+            
+            // Update the model
+            combinedModel.Department = selectedDepartment ?? string.Empty;
+            
+            // Clear current position selection
+            combinedModel.Position = string.Empty;
+            availablePositions.Clear();
+            
+            if (string.IsNullOrEmpty(selectedDepartment))
+            {
+                StateHasChanged();
+                return;
+            }
+            
+            // Load positions for the selected department
+            var departmentDetail = await DepartmentService.GetDepartmentByNameAsync(selectedDepartment);
+            
+            if (departmentDetail != null && !string.IsNullOrEmpty(departmentDetail.Positions))
+            {
+                // Parse comma-separated positions
+                availablePositions = departmentDetail.Positions
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(p => p.Trim())
+                    .Where(p => !string.IsNullOrWhiteSpace(p))
+                    .ToList();
+                
+                Console.WriteLine($"[CREATE_USER] Loaded {availablePositions.Count} positions for {selectedDepartment}");
+            }
+            else
+            {
+                Console.WriteLine($"[CREATE_USER] No positions defined for {selectedDepartment}");
+            }
+            
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CREATE_USER] Error loading positions: {ex.Message}");
+        }
+    }
+}

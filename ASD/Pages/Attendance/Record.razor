@@ -1,0 +1,189 @@
+@page "/attendance/record"
+@layout Shared.MainLayout
+@inject NavigationManager NavigationManager
+@inject ASD.Services.AttendanceService AttendanceService
+@inject ASD.Services.EmployeeService EmployeeService
+@using ASD.Models
+
+<PageTitle>Record Attendance</PageTitle>
+
+<div class="page-header">
+    <h1>Record Attendance</h1>
+    <p class="text-muted">Quick attendance entry form</p>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" @onclick="@(() => errorMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header">
+        <h5 class="mb-0">Quick Record Entry</h5>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label class="form-label">Employee</label>
+            <select class="form-select" @bind="selectedEmployeeId">
+                <option value="">-- Choose Employee --</option>
+                @foreach (var emp in employees)
+                {
+                    <option value="@emp.EmployeeId">@emp.FirstName @emp.LastName (@emp.EmployeeId)</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-control" @bind="attendanceDate">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Time In</label>
+            <select class="form-select" @bind="timeInString">
+                <option value="07:00">07:00 AM</option>
+                <option value="08:00">08:00 AM</option>
+                <option value="09:00">09:00 AM</option>
+                <option value="10:00">10:00 AM</option>
+                <option value="11:00">11:00 AM</option>
+                <option value="12:00">12:00 PM</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Time Out</label>
+            <select class="form-select" @bind="timeOutString">
+                <option value="16:00">04:00 PM</option>
+                <option value="17:00">05:00 PM</option>
+                <option value="18:00">06:00 PM</option>
+                <option value="19:00">07:00 PM</option>
+                <option value="20:00">08:00 PM</option>
+                <option value="21:00">09:00 PM</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Status</label>
+            <select class="form-select" @bind="status">
+                <option value="Present">Present</option>
+                <option value="Absent">Absent</option>
+                <option value="Late">Late</option>
+                <option value="On Leave">On Leave</option>
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Late Minutes</label>
+            <input type="number" class="form-control" @bind="lateMinutes" placeholder="0">
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1" @onclick="SaveAttendance">
+                <i class="fas fa-save me-2"></i> Save
+            </button>
+            <button class="btn btn-secondary" @onclick="@(() => NavigationManager.NavigateTo("/attendance/daily"))">
+                <i class="fas fa-arrow-left me-2"></i> Back
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Employee> employees = new();
+    private string selectedEmployeeId = "";
+    private DateTime attendanceDate = DateTime.Today;
+    private string timeInString = "09:00";
+    private string timeOutString = "17:00";
+    private string status = "Present";
+    private int lateMinutes = 0;
+    private string successMessage = "";
+    private string errorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            employees = await EmployeeService.GetAllEmployeesAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error loading employees: {ex.Message}";
+        }
+    }
+
+    private async Task SaveAttendance()
+    {
+        if (string.IsNullOrEmpty(selectedEmployeeId))
+        {
+            errorMessage = "Please select an employee";
+            return;
+        }
+
+        try
+        {
+            Console.WriteLine($"[RECORD] ===== SAVE ATTENDANCE START =====");
+            Console.WriteLine($"[RECORD] Selected Employee ID: '{selectedEmployeeId}' (length: {selectedEmployeeId.Length})");
+            Console.WriteLine($"[RECORD] Trimmed Employee ID: '{selectedEmployeeId.Trim()}'");
+            Console.WriteLine($"[RECORD] Attendance Date: {attendanceDate:yyyy-MM-dd}");
+            Console.WriteLine($"[RECORD] Time In: {timeInString}");
+            Console.WriteLine($"[RECORD] Time Out: {timeOutString}");
+            Console.WriteLine($"[RECORD] Status: {status}");
+            
+            var record = new AttendanceRecord
+            {
+                EmployeeId = selectedEmployeeId.Trim(),
+                AttendanceDate = attendanceDate,
+                TimeIn = timeInString ?? "09:00",
+                TimeOut = timeOutString ?? "17:00",
+                Status = status ?? "Present",
+                IsLate = status == "Late",
+                LateMinutes = lateMinutes,
+                CreatedDate = DateTime.Now
+            };
+
+            Console.WriteLine($"[RECORD] Calling CreateAttendanceAsync...");
+            var result = await AttendanceService.CreateAttendanceAsync(record);
+            
+            if (result != null)
+            {
+                Console.WriteLine($"[RECORD] ===== SUCCESS =====");
+                successMessage = $"✅ Attendance recorded successfully! Employee: {selectedEmployeeId}, Date: {attendanceDate:yyyy-MM-dd}";
+                
+                // Reset form
+                selectedEmployeeId = "";
+                timeInString = "09:00";
+                timeOutString = "17:00";
+                status = "Present";
+                lateMinutes = 0;
+                
+                // Redirect after 2 seconds
+                await Task.Delay(2000);
+                NavigationManager.NavigateTo("/attendance/daily");
+            }
+            else
+            {
+                Console.WriteLine($"[RECORD] ===== FAILED - Result is null =====");
+                errorMessage = "❌ Failed to save attendance. The employee may not exist in the database.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[RECORD] ===== EXCEPTION =====");
+            Console.WriteLine($"[RECORD] Exception Type: {ex.GetType().FullName}");
+            Console.WriteLine($"[RECORD] Message: {ex.Message}");
+            Console.WriteLine($"[RECORD] StackTrace: {ex.StackTrace}");
+            errorMessage = $"Error saving attendance: {ex.Message}";
+        }
+    }
+}

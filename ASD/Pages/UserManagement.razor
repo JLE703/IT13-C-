@@ -1,0 +1,812 @@
+@page "/admin/users"
+@layout Shared.MainLayout
+@using ASD.Models
+@using ASD.Services
+@inject IAuthenticationService AuthenticationService
+@inject IRoleAuthorizationService RoleAuthorizationService
+@inject NavigationManager NavigationManager
+@inject SyncService SyncService
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<PageTitle>User Management</PageTitle>
+
+<style>
+    .users-container {
+        padding: 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 0.5rem 0;
+    }
+
+    .page-header p {
+        color: #a0a9c9;
+        margin: 0;
+    }
+
+    .users-card {
+        background: #252d3d;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+    }
+
+    .users-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .users-table thead {
+        background: rgba(124, 58, 237, 0.1);
+    }
+
+    .users-table th {
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: #ffffff;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        border-bottom: 2px solid rgba(124, 58, 237, 0.3);
+    }
+
+    .users-table td {
+        padding: 1rem;
+        color: #a0a9c9;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .users-table tbody tr:hover {
+        background: rgba(124, 58, 237, 0.05);
+    }
+
+    .badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-active {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-inactive {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .badge-admin {
+        background: rgba(124, 58, 237, 0.2);
+        color: #c4b5fd;
+        border: 1px solid rgba(124, 58, 237, 0.3);
+    }
+
+    .badge-superadmin {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .badge-teaching {
+        background: rgba(59, 130, 246, 0.2);
+        color: #93c5fd;
+        border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .badge-nonteaching {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-viewonly {
+        background: rgba(139, 92, 246, 0.2);
+        color: #a78bfa;
+        border: 1px solid rgba(139, 92, 246, 0.3);
+    }
+
+    .btn {
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: none;
+        font-size: 0.85rem;
+    }
+
+    .btn-primary {
+        background: #7c3aed;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: #6d28d9;
+        transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+        background: rgba(59, 130, 246, 0.2);
+        color: #93c5fd;
+        border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(59, 130, 246, 0.3);
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.7);
+        animation: fadeIn 0.3s ease;
+    }
+
+    .modal.show {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background: #252d3d;
+        border-radius: 12px;
+        padding: 2rem;
+        max-width: 500px;
+        width: 90%;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        animation: slideIn 0.3s ease;
+    }
+
+    @@keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    @@keyframes slideIn {
+        from { transform: translateY(-50px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+        margin-bottom: 1.5rem;
+    }
+
+    .modal-header h3 {
+        color: #ffffff;
+        margin: 0;
+        font-size: 1.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #ffffff;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: #ffffff;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #7c3aed;
+        background: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+    }
+
+    .button-group {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .alert {
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+    }
+
+    .alert-error {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+    }
+
+    .loading-spinner {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin-right: 0.5rem;
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .no-users {
+        padding: 3rem;
+        text-align: center;
+        color: #a0a9c9;
+    }
+</style>
+
+@if (!isAuthorized)
+{
+    <div style="display: flex; align-items: center; justify-content: center; height: 100vh; background: #1a1f2e;">
+        <div style="text-align: center; max-width: 500px;">
+            <div style="color: #ef4444; font-size: 3rem; margin-bottom: 1rem;">
+                <i class="fas fa-lock"></i>
+            </div>
+            <h2 style="color: #ffffff; margin-bottom: 0.5rem;">Access Denied</h2>
+            <p style="color: #a0a9c9; margin-bottom: 2rem;">Only SuperAdmin users can manage user accounts.</p>
+            <button class="btn btn-primary" @onclick="@(() => NavigationManager.NavigateTo("/"))">
+                <i class="fas fa-home me-2"></i> Go to Dashboard
+            </button>
+        </div>
+    </div>
+}
+else
+{
+    <div class="users-container">
+        <div class="page-header">
+            <h1><i class="fas fa-users-cog me-2"></i>User Management</h1>
+            <p>Manage user accounts and change passwords</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle me-2"></i>@successMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-error">
+                <i class="fas fa-exclamation-circle me-2"></i>@errorMessage
+            </div>
+        }
+
+        <div class="users-card">
+            @if (isLoading)
+            {
+                <div style="padding: 3rem; text-align: center;">
+                    <div class="loading-spinner" style="width: 2rem; height: 2rem; margin: 0 auto;"></div>
+                    <p style="color: #a0a9c9; margin-top: 1rem;">Loading users...</p>
+                </div>
+            }
+            else if (users.Count == 0)
+            {
+                <div class="no-users">
+                    <i class="fas fa-users" style="font-size: 3rem; color: rgba(255, 255, 255, 0.1); margin-bottom: 1rem;"></i>
+                    <p>No users found</p>
+                </div>
+            }
+            else
+            {
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in users)
+                        {
+                            <tr>
+                                <td style="color: #ffffff; font-weight: 600;">@user.FullName</td>
+                                <td>@user.Email</td>
+                                <td>
+                                    <span class="badge @GetRoleBadgeClass(user.Role)">
+                                        @user.Role
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge @(user.IsActive ? "badge-active" : "badge-inactive")">
+                                        @(user.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (user.LastLoginAt.HasValue)
+                                    {
+                                        <span>@user.LastLoginAt.Value.ToLocalTime().ToString("MMM dd, yyyy hh:mm tt")</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #6b7280;">Never</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div style="display: flex; gap: 0.5rem; justify-content: center; align-items: center;">
+                                        @if (canEdit)
+                                        {
+                                            <button class="btn btn-sm btn-secondary" @onclick="@(() => OpenChangePasswordModal(user))" title="Change Password">
+                                                <i class="fas fa-key"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-primary" @onclick="@(() => OpenChangeRoleModal(user))" title="Edit Role">
+                                                <i class="fas fa-user-shield"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-warning" @onclick="@(() => ArchiveUser(user))" title="Archive User">
+                                                <i class="fas fa-archive"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="btn btn-sm btn-secondary" disabled title="View Only - Cannot Edit">
+                                                <i class="fas fa-key"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-primary" disabled title="View Only - Cannot Edit">
+                                                <i class="fas fa-user-shield"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-warning" disabled title="View Only - Cannot Archive">
+                                                <i class="fas fa-archive"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+
+    <!-- Change Role Modal -->
+    <div class="modal @(showRoleModal ? "show" : "")">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-shield me-2"></i>Change User Role</h3>
+            </div>
+
+            @if (selectedUser != null)
+            {
+                <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">
+                    <p style="color: #93c5fd; margin: 0;">
+                        <strong>User:</strong> @selectedUser.FullName (@selectedUser.Email)
+                    </p>
+                    <p style="color: #93c5fd; margin: 0.5rem 0 0 0;">
+                        <strong>Current Role:</strong> <span class="badge @GetRoleBadgeClass(selectedUser.Role)">@selectedUser.Role</span>
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">New Role</label>
+                    <select class="form-input" @bind="selectedRole">
+                        <option value="Admin">Admin</option>
+                        <option value="SuperAdmin">SuperAdmin</option>
+                        <option value="ViewOnlyAdmin">View Only Admin</option>
+                        <option value="Teaching Staff">Teaching Staff</option>
+                        <option value="Non Teaching Staff">Non Teaching Staff</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" @onclick="HandleChangeRole" disabled="@isChangingRole">
+                        @if (isChangingRole)
+                        {
+                            <span class="loading-spinner"></span>
+                            <span>Changing...</span>
+                        }
+                        else
+                        {
+                            <span><i class="fas fa-check me-2"></i>Change Role</span>
+                        }
+                    </button>
+                    <button class="btn btn-secondary" @onclick="CloseRoleModal" disabled="@isChangingRole">
+                        <i class="fas fa-times me-2"></i>Cancel
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div class="modal @(showPasswordModal ? "show" : "")">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-key me-2"></i>Change Password</h3>
+            </div>
+
+            @if (selectedUser != null)
+            {
+                <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">
+                    <p style="color: #93c5fd; margin: 0;">
+                        <strong>User:</strong> @selectedUser.FullName (@selectedUser.Email)
+                    </p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">New Password</label>
+                    <input type="password" class="form-input" @bind="newPassword" placeholder="Enter new password (min 6 characters)" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <input type="password" class="form-input" @bind="confirmPassword" placeholder="Confirm new password" />
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" @onclick="HandleChangePassword" disabled="@isChangingPassword">
+                        @if (isChangingPassword)
+                        {
+                            <span class="loading-spinner"></span>
+                            <span>Changing...</span>
+                        }
+                        else
+                        {
+                            <span><i class="fas fa-check me-2"></i>Change Password</span>
+                        }
+                    </button>
+                    <button class="btn btn-secondary" @onclick="ClosePasswordModal" disabled="@isChangingPassword">
+                        <i class="fas fa-times me-2"></i>Cancel
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private bool isAuthorized = false;
+    private bool canEdit = false;
+    private bool isLoading = false;
+    private bool showPasswordModal = false;
+    private bool showRoleModal = false;
+    private bool isChangingPassword = false;
+    private bool isChangingRole = false;
+    private string successMessage = "";
+    private string errorMessage = "";
+    private List<User> users = new();
+    private User? selectedUser = null;
+    private string newPassword = "";
+    private string confirmPassword = "";
+    private string selectedRole = "Admin";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Subscribe to sync events for real-time updates
+            SyncService.OnEmployeesUpdated += OnUsersUpdated;
+            SyncService.OnDepartmentsUpdated += OnUsersUpdated;
+            
+            // Check if user can view (SuperAdmin, Admin, or ViewOnlyAdmin)
+            isAuthorized = await RoleAuthorizationService.CanViewAsync();
+            
+            // Check if user can edit (SuperAdmin or Admin only, NOT ViewOnlyAdmin)
+            canEdit = await RoleAuthorizationService.CanEditAsync();
+            
+            Console.WriteLine($"[USER_MANAGEMENT] User authorized to view: {isAuthorized}, can edit: {canEdit}");
+            
+            if (!isAuthorized)
+            {
+                return;
+            }
+
+            await LoadUsers();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[USER_MANAGEMENT] Error initializing: {ex.Message}");
+            errorMessage = "Failed to load users. Please try again.";
+        }
+    }
+
+    private DateTime _lastRefreshTime = DateTime.MinValue;
+    private const int REFRESH_DEBOUNCE_MS = 1000; // Debounce refreshes to 1 second
+
+    private async void OnUsersUpdated(object? sender, EventArgs e)
+    {
+        // Debounce rapid refreshes
+        if ((DateTime.Now - _lastRefreshTime).TotalMilliseconds < REFRESH_DEBOUNCE_MS)
+        {
+            return;
+        }
+
+        _lastRefreshTime = DateTime.Now;
+        Console.WriteLine("[USER_MANAGEMENT] Sync event received, reloading users...");
+        await LoadUsers();
+    }
+
+    public void Dispose()
+    {
+        // Unsubscribe from events
+        SyncService.OnEmployeesUpdated -= OnUsersUpdated;
+        SyncService.OnDepartmentsUpdated -= OnUsersUpdated;
+    }
+
+    private async Task LoadUsers()
+    {
+        try
+        {
+            isLoading = true;
+            Console.WriteLine("[USER_MANAGEMENT] Loading users from database...");
+            
+            // Get all users from database - NO hardcoded data
+            users = await AuthenticationService.GetAllUsersAsync();
+            
+            Console.WriteLine($"[USER_MANAGEMENT] Loaded {users.Count} users from database");
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[USER_MANAGEMENT] Error loading users: {ex.Message}");
+            errorMessage = "Failed to load users. Please try again.";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void OpenChangePasswordModal(User user)
+    {
+        selectedUser = user;
+        newPassword = "";
+        confirmPassword = "";
+        errorMessage = "";
+        successMessage = "";
+        showPasswordModal = true;
+        StateHasChanged();
+    }
+
+    private void ClosePasswordModal()
+    {
+        showPasswordModal = false;
+        selectedUser = null;
+        newPassword = "";
+        confirmPassword = "";
+        StateHasChanged();
+    }
+
+    private async Task HandleChangePassword()
+    {
+        errorMessage = "";
+        successMessage = "";
+
+        if (selectedUser == null)
+        {
+            errorMessage = "No user selected";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newPassword))
+        {
+            errorMessage = "Please enter a new password";
+            return;
+        }
+
+        if (newPassword.Length < 6)
+        {
+            errorMessage = "Password must be at least 6 characters";
+            return;
+        }
+
+        if (newPassword != confirmPassword)
+        {
+            errorMessage = "Passwords do not match";
+            return;
+        }
+
+        try
+        {
+            isChangingPassword = true;
+            Console.WriteLine($"[USER_MANAGEMENT] Changing password for user: {selectedUser.Email}");
+
+            var success = await AuthenticationService.ChangeUserPasswordAsync(selectedUser.Id, newPassword);
+
+            if (success)
+            {
+                successMessage = $"Password changed successfully for {selectedUser.FullName}";
+                
+                // Notify sync service
+                SyncService.NotifyEmployeesUpdated();
+                
+                ClosePasswordModal();
+                Console.WriteLine($"[USER_MANAGEMENT] Password changed successfully");
+            }
+            else
+            {
+                errorMessage = "Failed to change password. Please try again.";
+                Console.WriteLine($"[USER_MANAGEMENT] Password change failed");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[USER_MANAGEMENT] Error changing password: {ex.Message}");
+            errorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isChangingPassword = false;
+        }
+    }
+
+    private void OpenChangeRoleModal(User user)
+    {
+        selectedUser = user;
+        selectedRole = user.Role;
+        errorMessage = "";
+        successMessage = "";
+        showRoleModal = true;
+        StateHasChanged();
+    }
+
+    private void CloseRoleModal()
+    {
+        showRoleModal = false;
+        selectedUser = null;
+        selectedRole = "Admin";
+        StateHasChanged();
+    }
+
+    private async Task ArchiveUser(User user)
+    {
+        try
+        {
+            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to archive {user.FullName}? This will deactivate their account.");
+            
+            if (!confirmed)
+            {
+                Console.WriteLine($"[USER_MANAGEMENT] Archive cancelled by user");
+                return;
+            }
+
+            Console.WriteLine($"[USER_MANAGEMENT] Archiving user: {user.Email}");
+            
+            // Set user as inactive instead of deleting
+            user.IsActive = false;
+            
+            // Update in database (you may need to add this method to AuthenticationService)
+            bool success = await AuthenticationService.UpdateUserStatusAsync(user.Id, false);
+            
+            if (success)
+            {
+                successMessage = $"{user.FullName} has been archived successfully";
+                Console.WriteLine($"[USER_MANAGEMENT] User archived successfully");
+                
+                // Notify sync service
+                SyncService.NotifyEmployeesUpdated();
+                
+                // Reload users
+                await LoadUsers();
+            }
+            else
+            {
+                errorMessage = "Failed to archive user. Please try again.";
+                Console.WriteLine($"[USER_MANAGEMENT] Archive failed");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[USER_MANAGEMENT] Error archiving user: {ex.Message}");
+            errorMessage = $"Error: {ex.Message}";
+        }
+    }
+
+    private async Task HandleChangeRole()
+    {
+        errorMessage = "";
+        successMessage = "";
+
+        if (selectedUser == null)
+        {
+            errorMessage = "No user selected";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(selectedRole))
+        {
+            errorMessage = "Please select a role";
+            return;
+        }
+
+        if (selectedRole == selectedUser.Role)
+        {
+            errorMessage = "Selected role is the same as current role";
+            return;
+        }
+
+        try
+        {
+            isChangingRole = true;
+            Console.WriteLine($"[USER_MANAGEMENT] Changing role for user: {selectedUser.Email} to {selectedRole}");
+
+            var success = await AuthenticationService.UpdateUserRoleAsync(selectedUser.Id, selectedRole);
+
+            if (success)
+            {
+                successMessage = $"Role changed successfully for {selectedUser.FullName} to {selectedRole}";
+                
+                // Notify sync service to update other pages
+                SyncService.NotifyEmployeesUpdated();
+                
+                await LoadUsers(); // Reload users to show updated role
+                CloseRoleModal();
+                Console.WriteLine($"[USER_MANAGEMENT] Role changed successfully");
+            }
+            else
+            {
+                errorMessage = "Failed to change role. Please try again.";
+                Console.WriteLine($"[USER_MANAGEMENT] Role change failed");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[USER_MANAGEMENT] Error changing role: {ex.Message}");
+            errorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isChangingRole = false;
+        }
+    }
+
+    private string GetRoleBadgeClass(string role)
+    {
+        return role switch
+        {
+            "SuperAdmin" => "badge-superadmin",
+            "Admin" => "badge-admin",
+            "ViewOnlyAdmin" => "badge-viewonly",
+            "Teaching Staff" => "badge-teaching",
+            "Non Teaching Staff" => "badge-nonteaching",
+            _ => "badge-admin"
+        };
+    }
+}

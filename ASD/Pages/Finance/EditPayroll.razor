@@ -1,0 +1,374 @@
+@page "/finance/payroll/edit/{PayrollId:int}"
+@layout Shared.MainLayout
+@inject NavigationManager NavigationManager
+@inject ASD.Services.PayrollService PayrollService
+@inject ASD.Services.EmployeeService EmployeeService
+@using ASD.Models
+
+<PageTitle>Edit Payroll</PageTitle>
+
+<style>
+    :root {
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --card-bg: #252d3d;
+    }
+
+    .form-label {
+        color: var(--text-secondary) !important;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-size: 0.85rem;
+    }
+
+    .form-control {
+        background: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: var(--text-primary) !important;
+    }
+
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border-color: #7c3aed !important;
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1) !important;
+    }
+
+    .form-select {
+        background: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: var(--text-primary) !important;
+    }
+
+    .form-select:focus {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border-color: #7c3aed !important;
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1) !important;
+    }
+
+    .form-select option {
+        background: #252d3d;
+        color: var(--text-primary);
+    }
+
+    .card {
+        background: var(--card-bg);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-primary);
+    }
+
+    .card-header {
+        background: rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .card-header h5 {
+        color: var(--text-primary);
+    }
+
+    .btn {
+        font-weight: 600;
+    }
+
+    .btn-primary {
+        background: #7c3aed;
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: #6d28d9;
+    }
+
+    .btn-secondary {
+        background: rgba(139, 92, 246, 0.1);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: rgba(139, 92, 246, 0.2);
+        color: var(--text-primary);
+    }
+
+    .badge {
+        font-weight: 600;
+    }
+
+    .badge-success {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+    }
+
+    .badge-info {
+        background: rgba(59, 130, 246, 0.2);
+        color: #93c5fd;
+    }
+
+    .badge-warning {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+    }
+
+    .page-header {
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        color: var(--text-primary);
+        font-size: 2rem;
+        font-weight: 700;
+    }
+
+    .page-header p {
+        color: var(--text-secondary);
+    }
+
+    .alert {
+        border-radius: 8px;
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+    }
+
+    .alert-danger {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+</style>
+
+<div class="page-header">
+    <h1>Edit Payroll</h1>
+    <p class="text-muted">Update payroll information</p>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>
+        @successMessage
+        <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        @errorMessage
+        <button type="button" class="btn-close" @onclick="@(() => errorMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-3">Loading payroll details...</p>
+    </div>
+}
+else if (payroll == null)
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i> Payroll record not found.
+    </div>
+    <button class="btn btn-secondary" @onclick="@(() => NavigationManager.NavigateTo("/finance/payroll"))">
+        <i class="fas fa-arrow-left me-2"></i> Back to Payroll
+    </button>
+}
+else
+{
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Payroll Information</h5>
+        </div>
+        <div class="card-body">
+            <div class="form-row">
+                <div>
+                    <label class="form-label">Employee Name</label>
+                    <input type="text" class="form-control" value="@payroll.EmployeeName" disabled>
+                </div>
+                <div>
+                    <label class="form-label">Employee ID</label>
+                    <input type="text" class="form-control" value="@payroll.EmployeeId" disabled>
+                </div>
+            </div>
+
+            <div class="form-row" style="margin-top: 1.5rem;">
+                <div>
+                    <label class="form-label">Payroll Period</label>
+                    <input type="text" class="form-control" value="@payroll.PayrollPeriod" disabled>
+                </div>
+                <div>
+                    <label class="form-label">Status</label>
+                    <select class="form-select" @bind="payroll.Status">
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Paid">Paid</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-header">
+            <h5 class="mb-0">Salary Breakdown</h5>
+        </div>
+        <div class="card-body">
+            <div class="form-row">
+                <div>
+                    <label class="form-label">Basic Salary</label>
+                    <input type="number" class="form-control" @bind="payroll.BasicSalary" step="0.01" @bind:event="oninput" @onchange="CalculateNetSalary">
+                </div>
+                <div>
+                    <label class="form-label">Allowances</label>
+                    <input type="number" class="form-control" @bind="payroll.Allowances" step="0.01" @bind:event="oninput" @onchange="CalculateNetSalary">
+                </div>
+            </div>
+
+            <div class="form-row" style="margin-top: 1.5rem;">
+                <div>
+                    <label class="form-label">Deductions</label>
+                    <input type="number" class="form-control" @bind="payroll.Deductions" step="0.01" @bind:event="oninput" @onchange="CalculateNetSalary">
+                </div>
+                <div>
+                    <label class="form-label">Tax</label>
+                    <input type="number" class="form-control" @bind="payroll.Tax" step="0.01" @bind:event="oninput" @onchange="CalculateNetSalary">
+                </div>
+            </div>
+
+            <div class="form-row" style="margin-top: 1.5rem;">
+                <div>
+                    <label class="form-label"><strong>Net Salary</strong></label>
+                    <input type="text" class="form-control" value="₱@payroll.NetSalary.ToString("F2")" disabled style="font-weight: 600; color: #6ee7b7;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-header">
+            <h5 class="mb-0">Remarks</h5>
+        </div>
+        <div class="card-body">
+            <textarea class="form-control" @bind="payroll.Remarks" rows="4" placeholder="Add any remarks..."></textarea>
+        </div>
+    </div>
+
+    <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+        <button class="btn btn-primary" @onclick="SavePayroll" style="flex: 1;">
+            <i class="fas fa-save me-2"></i> Save Changes
+        </button>
+        <button class="btn btn-secondary" @onclick="@(() => NavigationManager.NavigateTo("/finance/payroll"))" style="flex: 1;">
+            <i class="fas fa-arrow-left me-2"></i> Cancel
+        </button>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int PayrollId { get; set; }
+
+    private ASD.Models.Payroll? payroll;
+    private bool isLoading = true;
+    private string successMessage = "";
+    private string errorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPayroll();
+    }
+
+    private async Task LoadPayroll()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine($"[EDIT_PAYROLL] Loading payroll ID: {PayrollId}");
+            payroll = await PayrollService.GetPayrollByIdAsync(PayrollId);
+            
+            if (payroll != null)
+            {
+                Console.WriteLine($"[EDIT_PAYROLL] Loaded payroll for {payroll.EmployeeName}");
+            }
+            else
+            {
+                Console.WriteLine($"[EDIT_PAYROLL] Payroll not found: {PayrollId}");
+                errorMessage = "Payroll record not found";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EDIT_PAYROLL] Error loading payroll: {ex.Message}");
+            errorMessage = $"Error loading payroll: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void CalculateNetSalary()
+    {
+        if (payroll != null)
+        {
+            payroll.NetSalary = payroll.BasicSalary + payroll.Allowances - payroll.Deductions - payroll.Tax;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SavePayroll()
+    {
+        if (payroll == null)
+        {
+            errorMessage = "Payroll data is not loaded";
+            return;
+        }
+
+        try
+        {
+            Console.WriteLine($"[EDIT_PAYROLL] Saving payroll ID: {PayrollId}");
+            
+            // Calculate net salary before saving
+            payroll.NetSalary = payroll.BasicSalary + payroll.Allowances - payroll.Deductions - payroll.Tax;
+            payroll.UpdatedDate = DateTime.Now;
+
+            bool result = await PayrollService.UpdatePayrollAsync(payroll);
+
+            if (result)
+            {
+                successMessage = "Payroll updated successfully!";
+                Console.WriteLine($"[EDIT_PAYROLL] Payroll saved successfully");
+                
+                // Redirect after 2 seconds
+                await Task.Delay(2000);
+                NavigationManager.NavigateTo("/finance/payroll");
+            }
+            else
+            {
+                errorMessage = "Failed to update payroll";
+                Console.WriteLine($"[EDIT_PAYROLL] Failed to save payroll");
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error saving payroll: {ex.Message}";
+            Console.WriteLine($"[EDIT_PAYROLL] Error: {ex}");
+        }
+    }
+}

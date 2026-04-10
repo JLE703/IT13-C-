@@ -1,0 +1,17 @@
+﻿@using ASD.Shared
+@using ASD.Components
+
+<Router AppAssembly="@typeof(ASD.App).Assembly" AdditionalAssemblies="new[] { typeof(ASD.Pages.Dashboard).Assembly }">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(Shared.MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <div class="page">
+            <div class="content px-4">
+                <h1>Page not found</h1>
+                <p>Sorry, there's nothing at this address.</p>
+            </div>
+        </div>
+    </NotFound>
+</Router>

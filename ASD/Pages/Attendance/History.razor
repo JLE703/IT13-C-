@@ -1,0 +1,126 @@
+@page "/attendance/history"
+@layout Shared.MainLayout
+@inject Microsoft.EntityFrameworkCore.IDbContextFactory<ASD.Data.ApplicationDbContext> DbContextFactory
+@using ASD.Models
+@using Microsoft.EntityFrameworkCore
+
+<PageTitle>Attendance History</PageTitle>
+
+<div class="page-header">
+    <h1>Attendance History</h1>
+    <p class="text-muted">View historical attendance records</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Attendance Records (@attendanceRecords.Count)</h5>
+            <button class="btn btn-sm btn-secondary" @onclick="RefreshRecords">
+                <i class="fas fa-sync me-2"></i> Refresh
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (isLoading)
+        {
+            <div class="text-center">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else if (attendanceRecords.Count == 0)
+        {
+            <div class="alert alert-info">No attendance records found.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Employee ID</th>
+                            <th>Date</th>
+                            <th>Check In</th>
+                            <th>Check Out</th>
+                            <th>Status</th>
+                            <th>Late Minutes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var record in attendanceRecords)
+                        {
+                            <tr>
+                                <td>@record.EmployeeId</td>
+                                <td>@(record.AttendanceDate?.ToString("MMM dd, yyyy") ?? "N/A")</td>
+                                <td>@record.TimeIn</td>
+                                <td>@record.TimeOut</td>
+                                <td>
+                                    @if (record.Status == "Present")
+                                    {
+                                        <span class="badge bg-success">Present</span>
+                                    }
+                                    else if (record.Status == "Late")
+                                    {
+                                        <span class="badge bg-warning">Late</span>
+                                    }
+                                    else if (record.Status == "Absent")
+                                    {
+                                        <span class="badge bg-danger">Absent</span>
+                                    }
+                                    else if (record.Status == "On Leave")
+                                    {
+                                        <span class="badge bg-info">On Leave</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@record.Status</span>
+                                    }
+                                </td>
+                                <td>@record.LateMinutes</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<AttendanceRecord> attendanceRecords = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRecords();
+    }
+
+    private async Task LoadRecords()
+    {
+        isLoading = true;
+        try
+        {
+            using (var context = DbContextFactory.CreateDbContext())
+            {
+                attendanceRecords = await context.AttendanceRecords
+                    .AsNoTracking()
+                    .OrderByDescending(a => a.AttendanceDate)
+                    .ToListAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading attendance history: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task RefreshRecords()
+    {
+        await LoadRecords();
+    }
+}

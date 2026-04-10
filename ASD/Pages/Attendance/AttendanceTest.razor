@@ -1,0 +1,120 @@
+@page "/attendance/test"
+@layout Shared.MainLayout
+@inject ASD.Services.AttendanceSimpleService AttendanceService
+@using ASD.Models
+
+<PageTitle>Attendance Test</PageTitle>
+
+<div class="page-header">
+    <h1>Attendance Test Page</h1>
+    <p class="text-muted">Debug attendance data retrieval</p>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">Test Controls</h5>
+    </div>
+    <div class="card-body">
+        <button class="btn btn-primary me-2" @onclick="TestConnection">
+            <i class="fas fa-database me-2"></i> Test Connection
+        </button>
+        <button class="btn btn-info me-2" @onclick="GetRecordCount">
+            <i class="fas fa-calculator me-2"></i> Get Count
+        </button>
+        <button class="btn btn-success me-2" @onclick="LoadAllRecords">
+            <i class="fas fa-list me-2"></i> Load All Records
+        </button>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(testMessage))
+{
+    <div class="alert alert-info">
+        @testMessage
+    </div>
+}
+
+@if (records.Count > 0)
+{
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Records Found: @records.Count</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Employee ID</th>
+                            <th>Date</th>
+                            <th>Time In</th>
+                            <th>Time Out</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var record in records.Take(10))
+                        {
+                            <tr>
+                                <td>@record.AttendanceId</td>
+                                <td>@record.EmployeeId</td>
+                                <td>@(record.AttendanceDate?.ToString("yyyy-MM-dd") ?? "N/A")</td>
+                                <td>@record.TimeIn</td>
+                                <td>@record.TimeOut</td>
+                                <td>@record.Status</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string testMessage = "";
+    private List<AttendanceRecord> records = new();
+
+    private async Task TestConnection()
+    {
+        try
+        {
+            testMessage = "Testing connection...";
+            var count = await AttendanceService.GetAttendanceCountAsync();
+            testMessage = $"✓ Connection successful! Total records in database: {count}";
+        }
+        catch (Exception ex)
+        {
+            testMessage = $"✗ Connection failed: {ex.Message}";
+        }
+    }
+
+    private async Task GetRecordCount()
+    {
+        try
+        {
+            testMessage = "Getting record count...";
+            var count = await AttendanceService.GetAttendanceCountAsync();
+            testMessage = $"Total attendance records: {count}";
+        }
+        catch (Exception ex)
+        {
+            testMessage = $"Error: {ex.Message}";
+        }
+    }
+
+    private async Task LoadAllRecords()
+    {
+        try
+        {
+            testMessage = "Loading all records...";
+            records = await AttendanceService.GetAllAttendanceRecordsAsync();
+            testMessage = $"✓ Loaded {records.Count} records successfully!";
+        }
+        catch (Exception ex)
+        {
+            testMessage = $"✗ Error loading records: {ex.Message}";
+        }
+    }
+}

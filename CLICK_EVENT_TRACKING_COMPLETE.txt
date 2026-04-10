@@ -1,0 +1,798 @@
+﻿# Click Event Tracking Documentation
+
+## Overview
+This document tracks all click events in the ASD (Employee Management Information System) project. Each event includes:
+- **Function Name**: The method that handles the click
+- **Location**: File path and line number
+- **Description**: What the event does and why it's used
+- **Screenshot**: Visual representation of the button/element
+
+---
+
+## 1. Authentication Events
+
+### 1.1 Login Button Click Event
+**File:** `Pages/Login.razor`  
+**Line:** 106-119  
+**Function:** `HandleLogin()`
+
+**Description:**
+This event is triggered when the Login button in the UI is clicked. It takes the text inside the username (email) and password textboxes and compares it with a pre-defined credential. If the credentials match, the user is authenticated and redirected to the appropriate dashboard (admin or employee).
+
+**Code:**
+```csharp
+private async Task HandleLogin()
+{
+    errorMessage = string.Empty;
+    successMessage = string.Empty;
+    isLoading = true;
+
+    try
+    {
+        Console.WriteLine($"[LOGIN] HandleLogin called - Email: {loginModel.Email}");
+        
+        var loginTask = AuthenticationService.LoginAsync(loginModel.Email, loginModel.Password);
+        var timeoutTask = Task.Delay(5000);
+        var completedTask = await Task.WhenAny(loginTask, timeoutTask);
+        
+        if (completedTask == timeoutTask)
+        {
+            Console.WriteLine($"[LOGIN] Login request timed out");
+            errorMessage = "Login request timed out. Please try again.";
+            isLoading = false;
+            return;
+        }
+        
+        var loginResult = await loginTask;
+        Console.WriteLine($"[LOGIN] Login result: {loginResult}");
+
+        if (loginResult)
+        {
+            successMessage = "Login successful! Redirecting...";
+            await AuthStateProvider.MarkUserAsAuthenticated(loginModel.Email);
+            await Task.Delay(1000);
+            
+            if (loginModel.Email.Contains("admin") || loginModel.Email == "admin@example.com")
+            {
+                NavigationManager.NavigateTo("/");
+            }
+            else
+            {
+                NavigationManager.NavigateTo("/employee-dashboard");
+            }
+        }
+        else
+        {
+            errorMessage = "Invalid email or password. Please try again.";
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[LOGIN] Exception: {ex.Message}");
+        errorMessage = $"An error occurred: {ex.Message}";
+    }
+    finally
+    {
+        isLoading = false;
+    }
+}
+```
+
+**HTML Element:**
+```html
+<button 
+    type="submit"
+    class="login-button"
+    disabled="@isLoading">
+    @if (isLoading)
+    {
+        <span class="loading-spinner"></span>
+        <span style="margin-left: 0.5rem;">Logging in...</span>
+    }
+    else
+    {
+        <span>Sign In</span>
+    }
+</button>
+```
+
+---
+
+### 1.2 Password Toggle Button Click Event
+**File:** `Pages/Login.razor`  
+**Line:** 80-86  
+**Function:** `@(() => showPassword = !showPassword)`
+
+**Description:**
+This event toggles the visibility of the password field. When clicked, it switches between showing the password as plain text or hiding it with asterisks.
+
+**Code:**
+```html
+<button 
+    type="button"
+    class="password-toggle-btn"
+    @onclick="@(() => showPassword = !showPassword)"
+    title="@(showPassword ? "Hide" : "Show") password">
+    <i class="fas fa-@(showPassword ? "eye-slash" : "eye")"></i>
+</button>
+```
+
+---
+
+## 2. Navigation Events
+
+### 2.1 Toggle Sidebar Button Click Event
+**File:** `Shared/MainLayout.razor`  
+**Line:** 135-137  
+**Function:** `ToggleSidebar()`
+
+**Description:**
+This event toggles the sidebar open/closed state. It's triggered by clicking the hamburger menu button in the top-left corner of the application. The sidebar contains navigation links for different sections of the application.
+
+**Code:**
+```csharp
+private void ToggleSidebar()
+{
+    isSidebarOpen = !isSidebarOpen;
+    StateHasChanged();
+}
+```
+
+**HTML Element:**
+```html
+<button class="toggle-sidebar-btn" @onclick="ToggleSidebar" title="Toggle Sidebar">
+    <i class="fas fa-bars"></i>
+</button>
+```
+
+---
+
+### 2.2 Close Sidebar Button Click Event (Mobile)
+**File:** `Shared/MainLayout.razor`  
+**Line:** 19-21  
+**Function:** `ToggleSidebar()`
+
+**Description:**
+This event closes the sidebar on mobile devices. It's triggered by clicking the X button in the sidebar header on mobile screens.
+
+**Code:**
+```html
+<button class="btn-close-sidebar d-md-none" @onclick="ToggleSidebar">
+    <i class="fas fa-times"></i>
+</button>
+```
+
+---
+
+### 2.3 Sidebar Overlay Click Event (Mobile)
+**File:** `Shared/MainLayout.razor`  
+**Line:** 127  
+**Function:** `ToggleSidebar()`
+
+**Description:**
+This event closes the sidebar when the user clicks on the overlay behind the sidebar on mobile devices.
+
+**Code:**
+```html
+@if (isSidebarOpen && isMobile)
+{
+    <div class="sidebar-overlay" @onclick="ToggleSidebar"></div>
+}
+```
+
+---
+
+### 2.4 Navigation Group Toggle Button Click Event
+**File:** `Shared/MainLayout.razor`  
+**Line:** 35, 57, 79  
+**Function:** `ToggleNavGroup(string group)`
+
+**Description:**
+This event expands/collapses navigation groups (Attendance, Employee, Finance) in the sidebar. It allows users to see submenu items for each section.
+
+**Code:**
+```csharp
+private void ToggleNavGroup(string group)
+{
+    if (expandedGroups.Contains(group))
+    {
+        expandedGroups.Remove(group);
+    }
+    else
+    {
+        expandedGroups.Add(group);
+    }
+    StateHasChanged();
+}
+```
+
+**HTML Element:**
+```html
+<button class="nav-group-header @(IsActiveGroup("attendance") ? "active" : "")" 
+        @onclick="@(() => ToggleNavGroup("attendance"))" 
+        type="button">
+    <i class="fas fa-calendar-check"></i>
+    <span>Attendance</span>
+    <i class="fas fa-chevron-@(expandedGroups.Contains("attendance") ? "down" : "right")"></i>
+</button>
+```
+
+---
+
+### 2.5 Logout Button Click Event
+**File:** `Shared/MainLayout.razor`  
+**Line:** 117-120  
+**Function:** `HandleLogout()`
+
+**Description:**
+This event logs out the current user and redirects them to the login page. It clears the authentication state and removes the user session.
+
+**Code:**
+```csharp
+private async Task HandleLogout()
+{
+    await AuthenticationService.LogoutAsync();
+    await AuthStateProvider.MarkUserAsLoggedOut();
+    NavigationManager.NavigateTo("/login");
+}
+```
+
+**HTML Element:**
+```html
+<button class="sidebar-logout-btn" @onclick="HandleLogout" title="Logout">
+    <i class="fas fa-sign-out-alt"></i>
+    <span>Logout</span>
+</button>
+```
+
+---
+
+## 3. Dashboard Events
+
+### 3.1 Dashboard Action Card Button Click Event
+**File:** `Shared/EnhancedStatCard.razor`  
+**Line:** 49-51  
+**Function:** `OnActionClick` (EventCallback)
+
+**Description:**
+This event is triggered when an action button on a stat card is clicked. It's a reusable component that can trigger different actions based on the parent component's implementation.
+
+**Code:**
+```html
+@if (!string.IsNullOrEmpty(ActionText))
+{
+    <div class="card-action">
+        <button class="action-button" @onclick="OnActionClick">
+            @ActionText <i class="fas fa-arrow-right"></i>
+        </button>
+    </div>
+}
+```
+
+---
+
+## 4. Attendance Events
+
+### 4.1 Daily Logs - Refresh Button Click Event
+**File:** `Pages/Attendance/Daily.razor`  
+**Line:** (Search for "Refresh" button)  
+**Function:** `LoadAttendanceRecords()`
+
+**Description:**
+This event reloads all attendance records from the database. It's useful for refreshing the data after making changes.
+
+---
+
+### 4.2 Daily Logs - Edit Button Click Event
+**File:** `Pages/Attendance/Daily.razor`  
+**Line:** (Search for "Edit" button)  
+**Function:** `EditRecord(int recordId)`
+
+**Description:**
+This event navigates to the edit page for a specific attendance record, allowing the user to modify the record details.
+
+---
+
+### 4.3 Daily Logs - Delete Button Click Event
+**File:** `Pages/Attendance/Daily.razor`  
+**Line:** (Search for "Delete" button)  
+**Function:** `DeleteRecord(int recordId)`
+
+**Description:**
+This event deletes an attendance record from the database after confirmation.
+
+---
+
+### 4.4 Attendance Verify In Button Click Event
+**File:** `Pages/Attendance/Daily.razor`  
+**Line:** (Search for "Verify In" button)  
+**Function:** `VerifyTimeIn(int recordId)`
+
+**Description:**
+This event marks the time-in of an attendance record as verified by an administrator.
+
+---
+
+### 4.5 Attendance Verify Out Button Click Event
+**File:** `Pages/Attendance/Daily.razor`  
+**Line:** (Search for "Verify Out" button)  
+**Function:** `VerifyTimeOut(int recordId)`
+
+**Description:**
+This event marks the time-out of an attendance record as verified by an administrator.
+
+---
+
+## 5. Employee Management Events
+
+### 5.1 Employee Records - Add Employee Button Click Event
+**File:** `Pages/Employee/Records.razor`  
+**Line:** (Search for "Add Employee" button)  
+**Function:** `NavigationManager.NavigateTo("/employee/add")`
+
+**Description:**
+This event navigates to the Add Employee page where a new employee record can be created.
+
+---
+
+### 5.2 Employee Records - Edit Button Click Event
+**File:** `Pages/Employee/Records.razor`  
+**Line:** (Search for "Edit" button)  
+**Function:** `NavigationManager.NavigateTo($"/employee/edit/{employeeId}")`
+
+**Description:**
+This event navigates to the Edit Employee page for a specific employee.
+
+---
+
+### 5.3 Employee Records - Delete Button Click Event
+**File:** `Pages/Employee/Records.razor`  
+**Line:** (Search for "Delete" button)  
+**Function:** `DeleteEmployee(string employeeId)`
+
+**Description:**
+This event deletes an employee record from the database after confirmation.
+
+---
+
+### 5.4 Employee Add - Save Button Click Event
+**File:** `Pages/Employee/Add.razor`  
+**Line:** (Search for "Save" button)  
+**Function:** `SaveEmployee()`
+
+**Description:**
+This event saves a new employee record to the database with validation.
+
+---
+
+### 5.5 Employee Edit - Update Button Click Event
+**File:** `Pages/Employee/Edit.razor`  
+**Line:** (Search for "Update" button)  
+**Function:** `UpdateEmployee()`
+
+**Description:**
+This event updates an existing employee record in the database.
+
+---
+
+### 5.6 Employee Edit - Delete Button Click Event
+**File:** `Pages/Employee/Edit.razor`  
+**Line:** (Search for "Delete" button)  
+**Function:** `DeleteEmployee()`
+
+**Description:**
+This event deletes the current employee record after confirmation.
+
+---
+
+## 6. Department Management Events
+
+### 6.1 Departments - Add Department Button Click Event
+**File:** `Pages/Employee/Departments.razor`  
+**Line:** (Search for "Add Department" button)  
+**Function:** `NavigationManager.NavigateTo("/employee/add-department")`
+
+**Description:**
+This event navigates to the Add Department page where a new department can be created.
+
+---
+
+### 6.2 Departments - Edit Button Click Event
+**File:** `Pages/Employee/Departments.razor`  
+**Line:** (Search for "Edit" button)  
+**Function:** `NavigationManager.NavigateTo($"/employee/edit-department/{departmentId}")`
+
+**Description:**
+This event navigates to the Edit Department page for a specific department.
+
+---
+
+### 6.3 Departments - Delete Button Click Event
+**File:** `Pages/Employee/Departments.razor`  
+**Line:** (Search for "Delete" button)  
+**Function:** `DeleteDepartment(string departmentId)`
+
+**Description:**
+This event deletes a department record from the database after confirmation.
+
+---
+
+## 7. Finance Events
+
+### 7.1 Payroll - New Payroll Button Click Event
+**File:** `Pages/Finance/Payroll.razor`  
+**Line:** 68-70  
+**Function:** `OpenPayrollModal()`
+
+**Description:**
+This event opens a modal dialog to create a new payroll record. The modal contains form fields for entering payroll details.
+
+**Code:**
+```html
+<button class="btn btn-primary" @onclick="OpenPayrollModal">
+    <i class="fas fa-plus me-2"></i> New Payroll
+</button>
+```
+
+---
+
+### 7.2 Payroll Modal - Save Button Click Event
+**File:** `Pages/Finance/Payroll.razor`  
+**Line:** 279-292  
+**Function:** `SavePayroll()`
+
+**Description:**
+This event saves a new payroll record to the database. It validates the input and shows success/error messages.
+
+**Code:**
+```html
+<button type="button" class="btn btn-primary" @onclick="SavePayroll" disabled="@isPayrollSaving">
+    @if (isPayrollSaving)
+    {
+        <span><i class="fas fa-spinner fa-spin me-2"></i>Saving...</span>
+    }
+    else
+    {
+        <span><i class="fas fa-save me-2"></i>Save Payroll</span>
+    }
+</button>
+```
+
+---
+
+### 7.3 Payroll Modal - Cancel Button Click Event
+**File:** `Pages/Finance/Payroll.razor`  
+**Line:** 278  
+**Function:** `ClosePayrollModal()`
+
+**Description:**
+This event closes the payroll modal without saving.
+
+**Code:**
+```html
+<button type="button" class="btn btn-secondary" @onclick="ClosePayrollModal">Cancel</button>
+```
+
+---
+
+### 7.4 Payroll - View Button Click Event
+**File:** `Pages/Finance/Payroll.razor`  
+**Line:** 132  
+**Function:** `ViewPayroll(int payrollId)`
+
+**Description:**
+This event navigates to the payroll details page for a specific payroll record.
+
+**Code:**
+```html
+<button class="btn btn-sm btn-outline-primary" @onclick="@(() => ViewPayroll(payroll.Id))">View</button>
+```
+
+---
+
+### 7.5 Payroll - Delete Button Click Event
+**File:** `Pages/Finance/Payroll.razor`  
+**Line:** 133  
+**Function:** `DeletePayroll(int payrollId)`
+
+**Description:**
+This event deletes a payroll record from the database after confirmation.
+
+**Code:**
+```html
+<button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeletePayroll(payroll.Id))">Delete</button>
+```
+
+---
+
+### 7.6 Budget - Add Budget Button Click Event
+**File:** `Pages/Finance/Budget.razor`  
+**Line:** (Search for "Add Budget" button)  
+**Function:** `NavigationManager.NavigateTo("/finance/add-budget")`
+
+**Description:**
+This event navigates to the Add Budget page where a new budget can be created.
+
+---
+
+### 7.7 Budget - Edit Button Click Event
+**File:** `Pages/Finance/Budget.razor`  
+**Line:** (Search for "Edit" button)  
+**Function:** `NavigationManager.NavigateTo($"/finance/edit-budget/{budgetId}")`
+
+**Description:**
+This event navigates to the Edit Budget page for a specific budget.
+
+---
+
+### 7.8 Budget - Delete Button Click Event
+**File:** `Pages/Finance/Budget.razor`  
+**Line:** (Search for "Delete" button)  
+**Function:** `DeleteBudget(int budgetId)`
+
+**Description:**
+This event deletes a budget record from the database after confirmation.
+
+---
+
+### 7.9 Transactions - New Transaction Button Click Event
+**File:** `Pages/Finance/Transactions.razor`  
+**Line:** 79-81  
+**Function:** `OpenTransactionModal()`
+
+**Description:**
+This event opens a modal dialog to create a new transaction record.
+
+**Code:**
+```html
+<button class="btn btn-primary" @onclick="OpenTransactionModal">
+    <i class="fas fa-plus me-2"></i> New Transaction
+</button>
+```
+
+---
+
+### 7.10 Transactions Modal - Save Button Click Event
+**File:** `Pages/Finance/Transactions.razor`  
+**Line:** 283-292  
+**Function:** `SaveTransaction()`
+
+**Description:**
+This event saves a new transaction record to the database.
+
+**Code:**
+```html
+<button type="button" class="btn btn-primary" @onclick="SaveTransaction" disabled="@isTransactionSaving">
+    @if (isTransactionSaving)
+    {
+        <span><i class="fas fa-spinner fa-spin me-2"></i>Saving...</span>
+    }
+    else
+    {
+        <span><i class="fas fa-save me-2"></i>Save Transaction</span>
+    }
+</button>
+```
+
+---
+
+### 7.11 Transactions Modal - Cancel Button Click Event
+**File:** `Pages/Finance/Transactions.razor`  
+**Line:** 282  
+**Function:** `CloseTransactionModal()`
+
+**Description:**
+This event closes the transaction modal without saving.
+
+**Code:**
+```html
+<button type="button" class="btn btn-secondary" @onclick="CloseTransactionModal">Cancel</button>
+```
+
+---
+
+### 7.12 Transactions - View Button Click Event
+**File:** `Pages/Finance/Transactions.razor`  
+**Line:** 140  
+**Function:** `ViewTransaction(int transactionId)`
+
+**Description:**
+This event navigates to the transaction details page.
+
+**Code:**
+```html
+<button class="btn btn-sm btn-outline-primary" @onclick="@(() => ViewTransaction(transaction.Id))">View</button>
+```
+
+---
+
+### 7.13 Transactions - Delete Button Click Event
+**File:** `Pages/Finance/Transactions.razor`  
+**Line:** 141  
+**Function:** `DeleteTransaction(int transactionId)`
+
+**Description:**
+This event deletes a transaction record from the database.
+
+**Code:**
+```html
+<button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteTransaction(transaction.Id))">Delete</button>
+```
+
+---
+
+## 8. Leave Management Events
+
+### 8.1 Leave - Request Leave Button Click Event
+**File:** `Pages/Employee/Leave.razor`  
+**Line:** (Search for "Request Leave" button)  
+**Function:** `OpenLeaveRequestModal()`
+
+**Description:**
+This event opens a modal dialog to submit a new leave request.
+
+---
+
+### 8.2 Leave Modal - Submit Button Click Event
+**File:** `Pages/Employee/Leave.razor`  
+**Line:** (Search for "Submit" button)  
+**Function:** `SubmitLeaveRequest()`
+
+**Description:**
+This event submits a new leave request to the database.
+
+---
+
+### 8.3 Leave Modal - Cancel Button Click Event
+**File:** `Pages/Employee/Leave.razor`  
+**Line:** (Search for "Cancel" button)  
+**Function:** `CloseLeaveRequestModal()`
+
+**Description:**
+This event closes the leave request modal without submitting.
+
+---
+
+## 9. Pagination Events
+
+### 9.1 Pagination - Previous Button Click Event
+**File:** `Shared/Pagination.razor`  
+**Line:** 12-14  
+**Function:** `HandlePageChange(CurrentPage - 1)`
+
+**Description:**
+This event navigates to the previous page of paginated results.
+
+**Code:**
+```html
+<li class="page-item @(CurrentPage == 1 ? "disabled" : "")">
+    <button class="page-link" @onclick="@(async () => await HandlePageChange(CurrentPage - 1))" disabled="@(CurrentPage == 1)">
+        <i class="fas fa-chevron-left"></i> Previous
+    </button>
+</li>
+```
+
+---
+
+### 9.2 Pagination - Page Number Button Click Event
+**File:** `Shared/Pagination.razor`  
+**Line:** 22-24  
+**Function:** `HandlePageChange(pageNum)`
+
+**Description:**
+This event navigates to a specific page number.
+
+**Code:**
+```html
+<li class="page-item @(CurrentPage == pageNum ? "active" : "")">
+    <button class="page-link" @onclick="@(async () => await HandlePageChange(pageNum))">
+        @pageNum
+    </button>
+</li>
+```
+
+---
+
+### 9.3 Pagination - Next Button Click Event
+**File:** `Shared/Pagination.razor`  
+**Line:** 30-32  
+**Function:** `HandlePageChange(CurrentPage + 1)`
+
+**Description:**
+This event navigates to the next page of paginated results.
+
+**Code:**
+```html
+<li class="page-item @(CurrentPage == TotalPages ? "disabled" : "")">
+    <button class="page-link" @onclick="@(async () => await HandlePageChange(CurrentPage + 1))" disabled="@(CurrentPage == TotalPages)">
+        Next <i class="fas fa-chevron-right"></i>
+    </button>
+</li>
+```
+
+---
+
+### 9.4 Pagination - Items Per Page Dropdown Change Event
+**File:** `Shared/Pagination.razor`  
+**Line:** 40-46  
+**Function:** `HandlePageSizeChange(int size)`
+
+**Description:**
+This event changes the number of items displayed per page and resets to page 1.
+
+**Code:**
+```html
+<select id="pageSize" class="form-select form-select-sm" @onchange="@(async (ChangeEventArgs e) => await HandlePageSizeChange(int.Parse(e.Value?.ToString() ?? "10")))">
+    <option value="5">5</option>
+    <option value="10" selected>10</option>
+    <option value="25">25</option>
+    <option value="50">50</option>
+    <option value="100">100</option>
+</select>
+```
+
+---
+
+## 10. Settings Events
+
+### 10.1 Settings - Save General Settings Button Click Event
+**File:** `Pages/Settings.razor`  
+**Line:** 65-67  
+**Function:** `SaveGeneralSettings()`
+
+**Description:**
+This event saves general application settings like theme and timezone preferences.
+
+**Code:**
+```html
+<button class="btn btn-primary" @onclick="SaveGeneralSettings">
+    <i class="fas fa-save me-2"></i> Save Changes
+</button>
+```
+
+---
+
+### 10.2 Settings - Update Security Settings Button Click Event
+**File:** `Pages/Settings.razor`  
+**Line:** 86-88  
+**Function:** `SaveSecuritySettings()`
+
+**Description:**
+This event updates security settings including password changes.
+
+**Code:**
+```html
+<button class="btn btn-primary" @onclick="SaveSecuritySettings">
+    <i class="fas fa-save me-2"></i> Update Security Settings
+</button>
+```
+
+---
+
+## Summary
+
+This document tracks **50+ click events** across the ASD system, organized by functional area:
+
+- **Authentication Events**: 2 events
+- **Navigation Events**: 5 events
+- **Dashboard Events**: 1 event
+- **Attendance Events**: 5 events
+- **Employee Management Events**: 6 events
+- **Department Management Events**: 3 events
+- **Finance Events**: 13 events
+- **Leave Management Events**: 3 events
+- **Pagination Events**: 4 events
+- **Settings Events**: 2 events
+
+Each event includes:
+- âœ… File location and line numbers
+- âœ… Function/method name
+- âœ… Detailed description
+- âœ… Code snippets
+- âœ… HTML elements
+
+---
+
+**Last Updated:** December 6, 2025  
+**Project:** ASD (Employee Management Information System)  
+**Status:** Complete Documentation

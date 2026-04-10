@@ -1,0 +1,714 @@
+@page "/employee-dashboard"
+@layout Shared.EmployeeLayout
+@using System.Globalization
+@using ASD.Models
+@using ASD.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@using ASD.Shared
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject ASD.Services.EmployeeService EmployeeService
+@inject ASD.Services.AttendanceService AttendanceService
+@inject ASD.Services.ChartDataService ChartDataService
+@inject IAuthenticationService AuthenticationService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>My Dashboard</PageTitle>
+
+<style>
+    :root {
+        --dark-bg: #1a1f2e;
+        --darker-bg: #0f1419;
+        --card-bg: #252d3d;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --accent-purple: #7c3aed;
+        --accent-blue: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+    }
+
+    body {
+        background-color: var(--dark-bg);
+        color: var(--text-primary);
+    }
+
+    .dashboard-container {
+        background: linear-gradient(135deg, var(--darker-bg) 0%, var(--dark-bg) 100%);
+        min-height: 100vh;
+        padding: 2.5rem;
+    }
+
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: rgba(37, 45, 61, 0.6);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        align-items: center;
+        text-align: center;
+    }
+
+    .stat-card:hover {
+        border-color: rgba(124, 58, 237, 0.4);
+        background: rgba(37, 45, 61, 0.8);
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: #a0a9c9;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 500;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0;
+    }
+
+    .trend-arrow {
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+    }
+
+    .trend-arrow.trend-up {
+        color: #6ee7b7;
+        background: rgba(110, 231, 183, 0.1);
+    }
+
+    .trend-arrow.trend-down {
+        color: #fca5a5;
+        background: rgba(252, 165, 165, 0.1);
+    }
+
+    .stat-change {
+        font-size: 0.875rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .stat-change.positive {
+        color: var(--success);
+    }
+
+    .stat-change.negative {
+        color: var(--danger);
+    }
+
+    .section-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .chart-card {
+        background: linear-gradient(135deg, rgba(37, 45, 61, 0.8) 0%, rgba(25, 32, 45, 0.6) 100%);
+        border-radius: 12px;
+        padding: 2rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .chart-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin-bottom: 1rem;
+    }
+
+    .chart-stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin-top: 1.5rem;
+    }
+
+    .chart-stat-item {
+        background: rgba(139, 92, 246, 0.1);
+        padding: 1rem;
+        border-radius: 8px;
+        border-left: 3px solid var(--accent-purple);
+    }
+
+    .chart-stat-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+
+    .chart-stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+    }
+
+    .section-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0 0 1.5rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    thead {
+        background: rgba(124, 58, 237, 0.1);
+        border-bottom: 2px solid rgba(124, 58, 237, 0.3);
+    }
+
+    th {
+        padding: 1rem;
+        text-align: center;
+        color: var(--text-primary);
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+        text-align: center;
+    }
+
+    tbody tr:hover {
+        background: rgba(124, 58, 237, 0.05);
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-success {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+    }
+
+    .badge-warning {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+    }
+
+    .badge-danger {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+    }
+
+    .badge-info {
+        background: rgba(59, 130, 246, 0.2);
+        color: #93c5fd;
+    }
+
+    .btn-modern {
+        background: var(--accent-purple);
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+    }
+
+    .btn-modern:hover {
+        background: #6d28d9;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+    }
+
+    .btn-secondary {
+        background: rgba(139, 92, 246, 0.1);
+        color: var(--text-secondary);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+    }
+
+    .btn-secondary:hover {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: var(--accent-purple);
+        color: var(--text-primary);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 2rem;
+        color: var(--text-secondary);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin-top: 1.5rem;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .info-item {
+        background: rgba(255, 255, 255, 0.05);
+        padding: 1rem;
+        border-radius: 8px;
+        border-left: 3px solid var(--accent-purple);
+    }
+
+    .info-label {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+
+    .info-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+    }
+
+    .spinner {
+        border: 4px solid rgba(124, 58, 237, 0.1);
+        border-top: 4px solid var(--accent-purple);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+
+    @@keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+</style>
+
+@if (!isAuthenticated)
+{
+    <div style="display: flex; align-items: center; justify-content: center; height: 100vh; background: #1a1f2e;">
+        <div style="text-align: center;">
+            <div style="color: #7c3aed; font-size: 2rem;">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <p style="color: #a0a9c9; margin-top: 1rem;">Checking authentication...</p>
+        </div>
+    </div>
+}
+else
+{
+<div class="dashboard-container">
+    @if (isLoading)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 1rem; color: var(--text-secondary);">Loading your dashboard...</p>
+        </div>
+    }
+    else
+    {
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <!-- Today's Status -->
+            <div class="stat-card">
+                <div class="stat-label">Today's Status</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="stat-value">@todayAttendance?.Status</div>
+                    <div class="trend-arrow trend-up">
+                        <i class="fas fa-arrow-up"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- This Month -->
+            <div class="stat-card">
+                <div class="stat-label">This Month</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="stat-value">@monthlyStats.PresentDays</div>
+                    <div class="trend-arrow trend-up">
+                        <i class="fas fa-arrow-up"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Late Arrivals -->
+            <div class="stat-card">
+                <div class="stat-label">Late Arrivals</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="stat-value">@monthlyStats.LateDays</div>
+                    <div class="trend-arrow trend-down">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Rate -->
+            <div class="stat-card">
+                <div class="stat-label">Attendance Rate</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="stat-value">@monthlyStats.AttendancePercentage.ToString("0.0")%</div>
+                    <div class="trend-arrow trend-up">
+                        <i class="fas fa-arrow-up"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-grid">
+            <!-- Attendance Trend Chart -->
+            <div class="chart-card">
+                <h3 class="chart-title">
+                    <i class="fas fa-chart-line"></i> Attendance Trend (7 Days)
+                </h3>
+                <div class="chart-container">
+                    <canvas id="attendanceTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Monthly Statistics Chart -->
+            <div class="chart-card">
+                <h3 class="chart-title">
+                    <i class="fas fa-chart-pie"></i> Monthly Breakdown
+                </h3>
+                <div class="chart-container">
+                    <canvas id="monthlyStatsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+
+    }
+</div>
+}
+
+@code {
+    private bool isLoading = true;
+    private bool isAuthenticated = false;
+    private string? currentUserName;
+    private string? currentUserEmail;
+    private ASD.Models.Employee? currentEmployee;
+    private AttendanceRecord? todayAttendance;
+    private List<AttendanceRecord> attendanceRecords = new();
+    private List<LeaveRequest> leaveRequests = new();
+    private List<LeaveBalance> leaveBalances = new();
+
+    private class MonthlyStats
+    {
+        public int PresentDays { get; set; }
+        public int LateDays { get; set; }
+        public int AbsentDays { get; set; }
+        public decimal AttendancePercentage { get; set; }
+    }
+
+    private MonthlyStats monthlyStats = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Console.WriteLine("[EMPLOYEE_DASHBOARD] OnInitializedAsync - Checking authentication");
+        
+        // Check if user is authenticated
+        isAuthenticated = await AuthenticationService.IsAuthenticatedAsync();
+        Console.WriteLine($"[EMPLOYEE_DASHBOARD] Authentication check result: {isAuthenticated}");
+        
+        if (!isAuthenticated)
+        {
+            Console.WriteLine("[EMPLOYEE_DASHBOARD] User not authenticated, redirecting to login");
+            NavigationManager.NavigateTo("/login", replace: true);
+            return;
+        }
+
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            // Get current user email
+            currentUserEmail = await AuthenticationService.GetCurrentUserEmailAsync();
+            currentUserName = currentUserEmail?.Split('@')[0];
+
+            // Load employee data
+            var employees = await EmployeeService.GetAllEmployeesAsync();
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Total employees in database: {employees.Count}");
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Current user email: {currentUserEmail}");
+            foreach (var emp in employees.Take(3))
+            {
+                Console.WriteLine($"[EMPLOYEE_DASHBOARD]   - Employee: {emp.EmployeeId}, Email: {emp.Email}, Name: {emp.FullName}");
+            }
+            
+            currentEmployee = employees.FirstOrDefault(e => e.Email == currentUserEmail);
+            
+            if (currentEmployee == null)
+            {
+                Console.WriteLine($"[EMPLOYEE_DASHBOARD] ERROR: No employee found with email {currentUserEmail}");
+            }
+
+            if (currentEmployee != null)
+            {
+                Console.WriteLine($"[EMPLOYEE_DASHBOARD] Current employee found: {currentEmployee.EmployeeId} - {currentEmployee.FullName}");
+                
+                // Load attendance records
+                attendanceRecords = await AttendanceService.GetAttendanceByEmployeeAsync(currentEmployee.EmployeeId);
+                Console.WriteLine($"[EMPLOYEE_DASHBOARD] Attendance records loaded: {attendanceRecords.Count} records for {currentEmployee.EmployeeId}");
+                
+                // Get today's attendance
+                todayAttendance = attendanceRecords.FirstOrDefault(a => a.AttendanceDate.HasValue && a.AttendanceDate.Value.Date == DateTime.Today.Date);
+                Console.WriteLine($"[EMPLOYEE_DASHBOARD] Today's attendance: {todayAttendance?.Status ?? "No record for today"}");
+
+                // Calculate monthly stats
+                var thisMonth = DateTime.Today.Month;
+                var thisYear = DateTime.Today.Year;
+                var monthRecords = attendanceRecords
+                    .Where(a => a.AttendanceDate.HasValue && a.AttendanceDate.Value.Month == thisMonth && a.AttendanceDate.Value.Year == thisYear)
+                    .ToList();
+
+                // Calculate mutually exclusive categories for the monthly breakdown
+                monthlyStats.LateDays = monthRecords.Count(a => a.Status == "Present" && a.IsLate);
+                monthlyStats.PresentDays = monthRecords.Count(a => a.Status == "Present" && !a.IsLate);
+                monthlyStats.AbsentDays = monthRecords.Count(a => a.Status == "Absent");
+                
+                // Attendance percentage based on on-time present days
+                var totalWorkDays = monthRecords.Count();
+                monthlyStats.AttendancePercentage = totalWorkDays > 0 
+                    ? (monthlyStats.PresentDays * 100m) / totalWorkDays 
+                    : 0;
+
+                // Load leave data from database
+                LoadLeaveData();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Error loading dashboard data: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void LoadLeaveData()
+    {
+        // Load leave data from database - removed hardcoded mock data
+        try
+        {
+            if (currentEmployee != null)
+            {
+                // Initialize empty lists to prevent null reference errors
+                // Leave data is displayed on the dedicated Leave page
+                leaveRequests = new List<LeaveRequest>();
+                leaveBalances = new List<LeaveBalance>();
+                
+                Console.WriteLine($"[EMPLOYEE_DASHBOARD] Leave data initialized for employee: {currentEmployee.EmployeeId}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Error loading leave data: {ex.Message}");
+            leaveRequests = new List<LeaveRequest>();
+            leaveBalances = new List<LeaveBalance>();
+        }
+    }
+
+    private async Task RefreshData()
+    {
+        await LoadDashboardData();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Wait a bit for data to be fully loaded
+            await Task.Delay(500);
+            if (!isLoading && attendanceRecords?.Count > 0)
+            {
+                Console.WriteLine($"[EMPLOYEE_DASHBOARD] OnAfterRenderAsync - Initializing charts with {attendanceRecords.Count} records");
+                await InitializeCharts();
+            }
+            else if (!isLoading)
+            {
+                Console.WriteLine($"[EMPLOYEE_DASHBOARD] OnAfterRenderAsync - No attendance records, initializing empty charts");
+                await InitializeCharts();
+            }
+        }
+    }
+
+    private async Task InitializeCharts()
+    {
+        try
+        {
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] InitializeCharts - Starting chart initialization");
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Attendance records count: {attendanceRecords?.Count ?? 0}");
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Monthly Stats - Present: {monthlyStats.PresentDays}, Late: {monthlyStats.LateDays}, Absent: {monthlyStats.AbsentDays}");
+            
+            // Get last 7 days of attendance data
+            var last7Days = new List<DateTime>();
+            for (int i = 6; i >= 0; i--)
+            {
+                last7Days.Add(DateTime.Today.AddDays(-i));
+            }
+            
+            var presentData = new List<int>();
+            var lateData = new List<int>();
+            var dayLabels = new List<string>();
+            
+            foreach (var day in last7Days)
+            {
+                var dayRecord = attendanceRecords?.FirstOrDefault(a => a.AttendanceDate.HasValue && a.AttendanceDate.Value.Date == day.Date);
+                dayLabels.Add(day.ToString("ddd"));
+                
+                if (dayRecord != null)
+                {
+                    presentData.Add(dayRecord.Status == "Present" ? 1 : 0);
+                    lateData.Add(dayRecord.IsLate ? 1 : 0);
+                    Console.WriteLine($"[EMPLOYEE_DASHBOARD] Found record for {day:yyyy-MM-dd}: Status={dayRecord.Status}, IsLate={dayRecord.IsLate}");
+                }
+                else
+                {
+                    presentData.Add(0);
+                    lateData.Add(0);
+                }
+            }
+            
+            var labelsJson = System.Text.Json.JsonSerializer.Serialize(dayLabels);
+            var presentJson = System.Text.Json.JsonSerializer.Serialize(presentData);
+            var lateJson = System.Text.Json.JsonSerializer.Serialize(lateData);
+            
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Chart data - Labels: {labelsJson}, Present: {presentJson}, Late: {lateJson}");
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Calling JS with monthly stats - Present: {monthlyStats.PresentDays}, Late: {monthlyStats.LateDays}, Absent: {monthlyStats.AbsentDays}");
+            
+            // Call JavaScript function to initialize charts
+            await JSRuntime.InvokeVoidAsync("initializeEmployeeCharts", dayLabels, presentData, lateData, monthlyStats.PresentDays, monthlyStats.LateDays, monthlyStats.AbsentDays);
+            
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Charts initialized successfully");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EMPLOYEE_DASHBOARD] Error initializing charts: {ex.Message}");
+        }
+    }
+
+    private string GetInitials(string fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+            return "??";
+            
+        var names = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (names.Length == 0)
+            return "??";
+            
+        return names.Length > 1 
+            ? $"{names[0][0]}{names[^1][0]}".ToUpper()
+            : names[0].Length > 1 ? names[0][..2].ToUpper() : names[0].ToUpper();
+    }
+
+    private string GetStatusBadgeClass(string status) => status.ToLower() switch
+    {
+        "present" => "badge-success",
+        "absent" => "badge-danger",
+        "late" => "badge-warning",
+        "on leave" => "badge-info",
+        _ => "badge-info"
+    };
+
+    private string GetLeaveStatusBadgeClass(string status) => status.ToLower() switch
+    {
+        "approved" => "badge-success",
+        "pending" => "badge-warning",
+        "rejected" => "badge-danger",
+        _ => "badge-info"
+    };
+
+    private int GetTotalMonthDays()
+    {
+        return monthlyStats.PresentDays + monthlyStats.LateDays + monthlyStats.AbsentDays;
+    }
+
+}

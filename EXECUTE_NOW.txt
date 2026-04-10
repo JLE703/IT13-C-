@@ -1,0 +1,165 @@
+================================================================================
+EXECUTE THIS SCRIPT NOW - COMPLETE DATABASE SETUP
+================================================================================
+
+FILE: COMPLETE_DATABASE_SETUP.sql
+
+THIS SCRIPT WILL:
+✓ DROP the existing EMIS_DB database completely
+✓ CREATE a brand new EMIS_DB database
+✓ CREATE all 8 tables with complete structure
+✓ CREATE indexes for performance
+✓ INSERT 10 sample employees
+✓ INSERT 10 attendance records
+✓ INSERT 10 leave balances
+✓ INSERT 10 skills
+✓ INSERT 10 activity logs
+✓ VERIFY all data was inserted correctly
+
+================================================================================
+HOW TO RUN
+================================================================================
+
+1. OPEN SQL Server Management Studio
+
+2. OPEN FILE: COMPLETE_DATABASE_SETUP.sql
+   File → Open → File
+   Navigate to: c:\Users\user\source\repos\ASD\COMPLETE_DATABASE_SETUP.sql
+
+3. PRESS F5 to execute the entire script
+
+4. WAIT for completion (about 10-15 seconds)
+
+5. CHECK the Messages tab for confirmation
+
+================================================================================
+WHAT YOU WILL SEE
+================================================================================
+
+Messages will show:
+
+✓ "Existing EMIS_DB database dropped successfully."
+✓ "New EMIS_DB database created successfully."
+✓ "DATABASE SETUP COMPLETE"
+✓ "Total Employees: 10"
+✓ "Total Attendance Records: 10"
+✓ "Total Leave Balances: 10"
+✓ "Total Skills: 10"
+✓ "Total Activity Logs: 10"
+
+Followed by:
+✓ List of all 10 employees
+✓ Today's attendance records
+✓ Employees by department
+
+================================================================================
+AFTER EXECUTION
+================================================================================
+
+1. DATABASE IS READY
+   - EMIS_DB database exists
+   - All 8 tables created
+   - All sample data inserted
+   - All relationships configured
+
+2. RUN YOUR APPLICATION
+   - Open ASD.sln in Visual Studio
+   - Press F5
+   - Application launches with real database data
+
+3. ALL FEATURES WORK
+   - Dashboard shows real statistics
+   - Employee Records displays 10 employees
+   - Attendance Daily shows records
+   - Departments shows 5 departments
+   - Charts display real data
+   - Search and filter work
+   - All buttons functional
+
+================================================================================
+DATABASE STRUCTURE
+================================================================================
+
+TABLES CREATED:
+1. Employees (10 records)
+2. AttendanceRecords (10 records)
+3. Documents (ready for use)
+4. LeaveBalances (10 records)
+5. LeaveRequests (ready for use)
+6. Notes (ready for use)
+7. ActivityLogs (10 records)
+8. Skills (10 records)
+
+INDEXES CREATED:
+- IX_Employees_Department
+- IX_Employees_Email
+- IX_AttendanceRecords_EmployeeId
+- IX_AttendanceRecords_Date
+- IX_LeaveRequests_EmployeeId
+- IX_ActivityLogs_EmployeeId
+
+RELATIONSHIPS:
+- AttendanceRecords → Employees
+- Documents → Employees
+- LeaveBalances → Employees
+- LeaveRequests → Employees
+- Notes → Employees
+- ActivityLogs → Employees
+- Skills → Employees
+
+================================================================================
+SAMPLE DATA INCLUDED
+================================================================================
+
+EMPLOYEES (10):
+EMP001 - John Doe - IT - Senior Developer
+EMP002 - Jane Smith - Human Resources - HR Manager
+EMP003 - Mike Johnson - Finance - Finance Manager
+EMP004 - Sarah Williams - Marketing - Marketing Manager
+EMP005 - David Brown - Operations - Operations Manager
+EMP006 - Emily Davis - IT - Junior Developer
+EMP007 - Robert Wilson - Finance - Accountant
+EMP008 - Lisa Anderson - Human Resources - HR Specialist
+EMP009 - James Taylor - Marketing - Content Writer
+EMP010 - Patricia Martinez - Operations - Operations Coordinator
+
+DEPARTMENTS (5):
+- IT (2 employees)
+- Human Resources (2 employees)
+- Finance (2 employees)
+- Marketing (2 employees)
+- Operations (2 employees)
+
+ATTENDANCE:
+- All 10 employees have attendance for today
+- Includes time in, time out, and late status
+- 3 employees marked as late
+
+LEAVE BALANCES:
+- Annual leave for all employees
+- Total: 20 days per employee
+- Various usage levels
+
+SKILLS:
+- 10 skill records across employees
+- Technical and professional skills
+- Experience levels included
+
+ACTIVITY LOGS:
+- 10 system activity records
+- Various action types
+- Timestamps included
+
+================================================================================
+READY TO GO!
+================================================================================
+
+Just run the script and everything is set up!
+
+File: COMPLETE_DATABASE_SETUP.sql
+Action: Press F5 in SQL Server Management Studio
+Result: Complete database with all tables and sample data
+
+Your EMIS system is ready to use!
+
+================================================================================

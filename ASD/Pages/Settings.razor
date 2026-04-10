@@ -1,0 +1,127 @@
+@page "/settings"
+@layout Shared.MainLayout
+
+<PageTitle>Settings</PageTitle>
+
+<div class="page-header">
+    <h1>Settings</h1>
+    <p class="text-muted">Manage system settings and preferences</p>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row">
+    <div class="col-lg-3">
+        <div class="list-group">
+            <button class="list-group-item list-group-item-action @(activeTab == "general" ? "active" : "")" @onclick="@(() => activeTab = "general")">
+                <i class="fas fa-cog me-2"></i> General Settings
+            </button>
+            <button class="list-group-item list-group-item-action @(activeTab == "security" ? "active" : "")" @onclick="@(() => activeTab = "security")">
+                <i class="fas fa-lock me-2"></i> Security
+            </button>
+        </div>
+    </div>
+
+    <div class="col-lg-9">
+        <!-- General Settings -->
+        @if (activeTab == "general")
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">General Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Application Name</label>
+                        <input type="text" class="form-control" @bind="appName">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Organization Name</label>
+                        <input type="text" class="form-control" @bind="orgName">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Organization Email</label>
+                        <input type="email" class="form-control" @bind="orgEmail">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Organization Phone</label>
+                        <input type="tel" class="form-control" @bind="orgPhone">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Time Zone</label>
+                        <select class="form-select" @bind="timeZone">
+                            <option>UTC-8:00 (Singapore/Hong Kong)</option>
+                            <option>UTC-5:00 (Eastern Time)</option>
+                            <option>UTC+0:00 (GMT)</option>
+                            <option>UTC+5:30 (India)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" @onclick="SaveGeneralSettings">
+                        <i class="fas fa-save me-2"></i> Save Changes
+                    </button>
+                </div>
+            </div>
+        }
+
+        <!-- Security Settings -->
+        @if (activeTab == "security")
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Security Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Change Password</label>
+                        <input type="password" class="form-control" placeholder="Current Password" @bind="currentPassword">
+                        <input type="password" class="form-control mt-2" placeholder="New Password" @bind="newPassword">
+                        <input type="password" class="form-control mt-2" placeholder="Confirm Password" @bind="confirmPassword">
+                    </div>
+                    <button class="btn btn-primary" @onclick="SaveSecuritySettings">
+                        <i class="fas fa-save me-2"></i> Update Security Settings
+                    </button>
+                </div>
+            </div>
+        }
+
+    </div>
+</div>
+
+@code {
+    private string activeTab = "general";
+    private string successMessage = "";
+
+    // General Settings
+    private string appName = "EMIS - Education Management Information System";
+    private string orgName = "Your Organization";
+    private string orgEmail = "admin@organization.com";
+    private string orgPhone = "+1 (555) 123-4567";
+    private string timeZone = "UTC-8:00 (Singapore/Hong Kong)";
+
+    // Security Settings
+    private string currentPassword = "";
+    private string newPassword = "";
+    private string confirmPassword = "";
+
+    private void SaveGeneralSettings()
+    {
+        successMessage = "General settings saved successfully!";
+    }
+
+    private void SaveSecuritySettings()
+    {
+        if (newPassword != confirmPassword)
+        {
+            successMessage = "Passwords do not match!";
+            return;
+        }
+        successMessage = "Security settings updated successfully!";
+    }
+
+}

@@ -1,0 +1,741 @@
+@page "/employee/attendance"
+@layout Shared.EmployeeLayout
+@using ASD.Models
+@using ASD.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IAuthenticationService AuthenticationService
+@inject EmployeeService EmployeeService
+@inject AttendanceService AttendanceService
+
+<PageTitle>Attendance Records</PageTitle>
+
+<style>
+    :root {
+        --dark-bg: #1a1f2e;
+        --darker-bg: #0f1419;
+        --card-bg: #252d3d;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --accent-purple: #7c3aed;
+        --accent-blue: #3b82f6;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+    }
+
+    .attendance-container {
+        background: linear-gradient(135deg, var(--darker-bg) 0%, var(--dark-bg) 100%);
+        min-height: 100vh;
+        padding: 2.5rem;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: rgba(37, 45, 61, 0.6);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        align-items: center;
+        text-align: center;
+    }
+
+    .stat-card:hover {
+        border-color: rgba(124, 58, 237, 0.4);
+        background: rgba(37, 45, 61, 0.8);
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: #a0a9c9;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 500;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0;
+    }
+
+    .trend-arrow {
+        font-size: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+    }
+
+    .trend-arrow.trend-up {
+        color: #6ee7b7;
+        background: rgba(110, 231, 183, 0.1);
+    }
+
+    .trend-arrow.trend-down {
+        color: #fca5a5;
+        background: rgba(252, 165, 165, 0.1);
+    }
+
+    .filter-section {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        align-items: flex-end;
+        justify-items: center;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+    }
+
+    .filter-label {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .filter-input,
+    .filter-select {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        padding: 0.75rem;
+        color: var(--text-primary);
+        font-size: 0.95rem;
+        width: 100%;
+        max-width: 250px;
+    }
+
+    .filter-input:focus,
+    .filter-select:focus {
+        outline: none;
+        border-color: var(--accent-purple);
+        background: rgba(124, 58, 237, 0.1);
+    }
+
+    .filter-buttons {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-end;
+        justify-content: center;
+    }
+
+    .btn-filter {
+        background: var(--accent-purple);
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-filter:hover {
+        background: #6d28d9;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+    }
+
+    .btn-reset {
+        background: rgba(139, 92, 246, 0.1);
+        color: var(--text-secondary);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-reset:hover {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: var(--accent-purple);
+        color: var(--text-primary);
+    }
+
+    .records-section {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .section-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    thead {
+        background: rgba(124, 58, 237, 0.1);
+        border-bottom: 2px solid rgba(124, 58, 237, 0.3);
+    }
+
+    th {
+        padding: 1rem;
+        text-align: center;
+        color: var(--text-primary);
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    td {
+        padding: 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-secondary);
+        text-align: center;
+    }
+
+    tbody tr:hover {
+        background: rgba(124, 58, 237, 0.05);
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-success {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+    }
+
+    .badge-warning {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+    }
+
+    .badge-danger {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+    }
+
+    .badge-info {
+        background: rgba(59, 130, 246, 0.2);
+        color: #93c5fd;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 2rem;
+        color: var(--text-secondary);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+    }
+
+    .spinner {
+        border: 4px solid rgba(124, 58, 237, 0.1);
+        border-top: 4px solid var(--accent-purple);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+
+    @@keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .error-message {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+
+    .success-message {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+</style>
+
+<div class="attendance-container">
+    <!-- Page Header -->
+    <div style="margin-bottom: 2rem;">
+        <h1 style="font-size: 2.5rem; font-weight: 700; color: var(--text-primary); margin: 0;">Attendance Records</h1>
+        <p style="color: var(--text-secondary); margin: 0.5rem 0 0 0;">View and manage your attendance history and leave requests</p>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 1rem; color: var(--text-secondary);">Loading attendance records...</p>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="error-message">
+                <i class="fas fa-exclamation-circle"></i> @errorMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="success-message">
+                <i class="fas fa-check-circle"></i> @successMessage
+            </div>
+        }
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Records</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="stat-value">@allRecords.Count</div>
+                    <div class="trend-arrow trend-up">
+                        <i class="fas fa-arrow-up"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Present</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="stat-value" style="color: var(--success);">@allRecords.Count(a => a.Status == "Present")</div>
+                    <div class="trend-arrow trend-up">
+                        <i class="fas fa-arrow-up"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Late</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="stat-value" style="color: var(--warning);">@allRecords.Count(a => a.IsLate)</div>
+                    <div class="trend-arrow trend-down">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Absent</div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="stat-value" style="color: var(--danger);">@allRecords.Count(a => a.Status == "Absent")</div>
+                    <div class="trend-arrow trend-down">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Section -->
+        <div class="filter-section">
+            <div class="filter-grid">
+                <div class="filter-group">
+                    <label class="filter-label">Filter by Status</label>
+                    <select class="filter-select" @onchange="HandleStatusFilterChange">
+                        <option value="">All Statuses</option>
+                        <option value="Present">Present</option>
+                        <option value="Absent">Absent</option>
+                        <option value="Late">Late</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">From Date</label>
+                    <input type="date" class="filter-input" @onchange="HandleFromDateChange" />
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">To Date</label>
+                    <input type="date" class="filter-input" @onchange="HandleToDateChange" />
+                </div>
+                <div class="filter-buttons">
+                    <button class="btn-filter" @onclick="ApplyFilters">
+                        <i class="fas fa-search"></i> Filter
+                    </button>
+                    <button class="btn-reset" @onclick="ResetFilters">
+                        <i class="fas fa-redo"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Records Section -->
+        <div class="records-section">
+            <h3 class="section-title">
+                <i class="fas fa-list"></i> Attendance History
+            </h3>
+
+            @if (filteredRecords?.Any() ?? false)
+            {
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Day</th>
+                                <th>Time In</th>
+                                <th>Time Out</th>
+                                <th>Status</th>
+                                <th>Punctuality</th>
+                                <th>Verification</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var record in GetPaginatedRecords())
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@(record.AttendanceDate?.ToString("MMM dd, yyyy") ?? "N/A")</strong>
+                                    </td>
+                                    <td>
+                                        @(record.AttendanceDate?.ToString("ddd") ?? "N/A")
+                                    </td>
+                                    <td>
+                                        <span style="color: var(--accent-blue);">@(record.TimeIn ?? "N/A")</span>
+                                    </td>
+                                    <td>
+                                        <span style="color: var(--accent-purple);">@(string.IsNullOrEmpty(record.TimeOut) ? "N/A" : record.TimeOut)</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge @GetStatusBadgeClass(record.Status ?? "")">
+                                            @record.Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (record.IsLate)
+                                        {
+                                            <span style="color: var(--warning); font-weight: 600;">
+                                                <i class="fas fa-clock"></i> @record.LateMinutes mins late
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span style="color: var(--success); font-weight: 600;">
+                                                <i class="fas fa-check-circle"></i> On Time
+                                            </span>
+                                        }
+                                    </td>
+                                    <td style="text-align: center;">
+                                        @if (record.IsVerified)
+                                        {
+                                            <div style="text-align: center;">
+                                                <span class="badge badge-success" style="display: inline-block; margin-bottom: 0.5rem;">
+                                                    <i class="fas fa-check-double"></i> Verified
+                                                </span>
+                                                <div style="color: var(--text-secondary); font-size: 0.75rem;">
+                                                    @{
+                                                        var verifiedTime = record.VerifiedDate?.ToString("MMM dd, yyyy hh:mm:ss tt") ?? "";
+                                                    }
+                                                    @verifiedTime
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fcd34d; display: inline-block;">
+                                                <i class="fas fa-hourglass-half"></i> Pending
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Controls -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; padding: 1rem; background: rgba(255, 255, 255, 0.05); border-radius: 8px;">
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <span style="color: var(--text-secondary); font-size: 0.9rem;">Items per page:</span>
+                        <select @onchange="@((ChangeEventArgs e) => ChangePageSize(int.Parse(e.Value?.ToString() ?? "10")))" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 4px; padding: 0.5rem; color: var(--text-primary);">
+                            <option value="5">5</option>
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <button @onclick="PreviousPage" disabled="@(currentPage <= 1)" style="background: @(currentPage <= 1 ? "rgba(255, 255, 255, 0.05)" : "var(--accent-purple)"); color: var(--text-primary); border: 1px solid rgba(255, 255, 255, 0.1); padding: 0.5rem 1rem; border-radius: 4px; cursor: @(currentPage <= 1 ? "not-allowed" : "pointer"); opacity: @(currentPage <= 1 ? "0.5" : "1");">
+                            <i class="fas fa-chevron-left"></i> Previous
+                        </button>
+
+                        @for (int i = 1; i <= TotalPages; i++)
+                        {
+                            int pageNum = i;
+                            <button @onclick="@(() => GoToPage(pageNum))" style="background: @(currentPage == pageNum ? "var(--accent-purple)" : "rgba(255, 255, 255, 0.05)"); color: var(--text-primary); border: 1px solid rgba(255, 255, 255, 0.1); padding: 0.5rem 0.75rem; border-radius: 4px; cursor: pointer; font-weight: @(currentPage == pageNum ? "700" : "400");">
+                                @pageNum
+                            </button>
+                        }
+
+                        <button @onclick="NextPage" disabled="@(currentPage >= TotalPages)" style="background: @(currentPage >= TotalPages ? "rgba(255, 255, 255, 0.05)" : "var(--accent-purple)"); color: var(--text-primary); border: 1px solid rgba(255, 255, 255, 0.1); padding: 0.5rem 1rem; border-radius: 4px; cursor: @(currentPage >= TotalPages ? "not-allowed" : "pointer"); opacity: @(currentPage >= TotalPages ? "0.5" : "1");">
+                            Next <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                        Page @currentPage of @TotalPages
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <p>No attendance records found</p>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.5rem;">Your attendance records will appear here</p>
+                </div>
+            }
+        </div>
+    }
+
+</div>
+
+@code {
+    private bool isLoading = true;
+    private string? errorMessage;
+    private string? successMessage;
+    private string? currentEmployeeId;
+    private List<AttendanceRecord> allRecords = new();
+    private List<AttendanceRecord> filteredRecords = new();
+
+    private string? statusFilter;
+    private DateTime? fromDateFilter;
+    private DateTime? toDateFilter;
+
+    private int currentPage = 1;
+    private int pageSize = 10;
+
+    private List<AttendanceRecord> GetPaginatedRecords()
+    {
+        return filteredRecords
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    private int TotalPages => (int)Math.Ceiling((double)filteredRecords.Count / pageSize);
+
+    private void GoToPage(int page)
+    {
+        if (page >= 1 && page <= TotalPages)
+        {
+            currentPage = page;
+        }
+    }
+
+    private void NextPage()
+    {
+        if (currentPage < TotalPages)
+        {
+            currentPage++;
+        }
+    }
+
+    private void PreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+        }
+    }
+
+    private void ChangePageSize(int newSize)
+    {
+        pageSize = newSize;
+        currentPage = 1;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Console.WriteLine("[EMPLOYEE_ATTENDANCE] OnInitializedAsync - Loading attendance records");
+        
+        try
+        {
+            // Get current user email
+            var userEmail = await AuthenticationService.GetCurrentUserEmailAsync();
+            Console.WriteLine($"[EMPLOYEE_ATTENDANCE] Current user email: {userEmail}");
+
+            if (string.IsNullOrEmpty(userEmail))
+            {
+                errorMessage = "Unable to identify current user";
+                return;
+            }
+
+            // Get employee data
+            var employees = await EmployeeService.GetAllEmployeesAsync();
+            var currentEmployee = employees.FirstOrDefault(e => e.Email == userEmail);
+
+            if (currentEmployee == null)
+            {
+                errorMessage = "No employee record found for your account";
+                Console.WriteLine($"[EMPLOYEE_ATTENDANCE] ERROR: No employee found with email {userEmail}");
+                return;
+            }
+
+            currentEmployeeId = currentEmployee.EmployeeId;
+            Console.WriteLine($"[EMPLOYEE_ATTENDANCE] Current employee: {currentEmployeeId} - {currentEmployee.FullName}");
+
+            // Load attendance records
+            allRecords = await AttendanceService.GetAttendanceByEmployeeAsync(currentEmployeeId);
+            Console.WriteLine($"[EMPLOYEE_ATTENDANCE] Loaded {allRecords.Count} attendance records");
+
+            // Initialize filtered records
+            filteredRecords = allRecords.OrderByDescending(a => a.AttendanceDate).ToList();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error loading attendance records: {ex.Message}";
+            Console.WriteLine($"[EMPLOYEE_ATTENDANCE] Error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void HandleStatusFilterChange(ChangeEventArgs e)
+    {
+        statusFilter = e.Value?.ToString();
+    }
+
+    private void HandleFromDateChange(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out var date))
+        {
+            fromDateFilter = date;
+        }
+    }
+
+    private void HandleToDateChange(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out var date))
+        {
+            toDateFilter = date;
+        }
+    }
+
+    private void ApplyFilters()
+    {
+        Console.WriteLine($"[EMPLOYEE_ATTENDANCE] Applying filters - Status: {statusFilter}, From: {fromDateFilter}, To: {toDateFilter}");
+        
+        var records = allRecords.AsEnumerable();
+
+        // Apply status filter
+        if (!string.IsNullOrEmpty(statusFilter))
+        {
+            if (statusFilter == "Late")
+            {
+                records = records.Where(a => a.IsLate);
+            }
+            else
+            {
+                records = records.Where(a => a.Status == statusFilter);
+            }
+        }
+
+        // Apply date range filter
+        if (fromDateFilter.HasValue)
+        {
+            records = records.Where(a => a.AttendanceDate >= fromDateFilter.Value);
+        }
+
+        if (toDateFilter.HasValue)
+        {
+            records = records.Where(a => a.AttendanceDate <= toDateFilter.Value.AddDays(1));
+        }
+
+        filteredRecords = records.OrderByDescending(a => a.AttendanceDate).ToList();
+        Console.WriteLine($"[EMPLOYEE_ATTENDANCE] Filters applied - {filteredRecords.Count} records match");
+    }
+
+    private void ResetFilters()
+    {
+        Console.WriteLine("[EMPLOYEE_ATTENDANCE] Resetting filters");
+        statusFilter = null;
+        fromDateFilter = null;
+        toDateFilter = null;
+        filteredRecords = allRecords.OrderByDescending(a => a.AttendanceDate).ToList();
+    }
+
+    private string GetStatusBadgeClass(string status) => status.ToLower() switch
+    {
+        "present" => "badge-success",
+        "absent" => "badge-danger",
+        "late" => "badge-warning",
+        "on leave" => "badge-info",
+        _ => "badge-info"
+    };
+}

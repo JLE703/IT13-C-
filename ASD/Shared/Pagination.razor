@@ -1,0 +1,192 @@
+@* Reusable Pagination Component *@
+
+<div class="pagination-container">
+    <div class="pagination-info">
+        <span>Showing <strong>@((CurrentPage - 1) * PageSize + 1)</strong> to <strong>@Math.Min(CurrentPage * PageSize, TotalItems)</strong> of <strong>@TotalItems</strong> items</span>
+    </div>
+    
+    <nav aria-label="Page navigation">
+        <ul class="pagination">
+            @* Previous Button *@
+            <li class="page-item @(CurrentPage == 1 ? "disabled" : "")">
+                <button class="page-link" @onclick="@(async () => await HandlePageChange(CurrentPage - 1))" disabled="@(CurrentPage == 1)">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </button>
+            </li>
+
+            @* Page Numbers *@
+            @for (int i = 1; i <= TotalPages; i++)
+            {
+                int pageNum = i;
+                <li class="page-item @(CurrentPage == pageNum ? "active" : "")">
+                    <button class="page-link" @onclick="@(async () => await HandlePageChange(pageNum))">
+                        @pageNum
+                    </button>
+                </li>
+            }
+
+            @* Next Button *@
+            <li class="page-item @(CurrentPage == TotalPages ? "disabled" : "")">
+                <button class="page-link" @onclick="@(async () => await HandlePageChange(CurrentPage + 1))" disabled="@(CurrentPage == TotalPages)">
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
+            </li>
+        </ul>
+    </nav>
+
+    @* Items Per Page Selector *@
+    <div class="pagination-options">
+        <label for="pageSize">Items per page:</label>
+        <select id="pageSize" class="form-select form-select-sm" @onchange="@(async (ChangeEventArgs e) => await HandlePageSizeChange(int.Parse(e.Value?.ToString() ?? "10")))">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+        </select>
+    </div>
+</div>
+
+<style>
+    .pagination-container {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2rem;
+        padding: 1.5rem;
+        background: rgba(37, 45, 61, 0.5);
+        border-radius: 8px;
+        margin-top: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .pagination-info {
+        color: #b0b8d4;
+        font-size: 0.95rem;
+        white-space: nowrap;
+    }
+
+    .pagination-info strong {
+        color: #8b5cf6;
+        font-weight: 600;
+    }
+
+    .pagination {
+        display: flex;
+        list-style: none;
+        gap: 0.25rem;
+        margin: 0;
+        padding: 0;
+        flex-wrap: wrap;
+    }
+
+    .page-item {
+        display: inline-block;
+    }
+
+    .page-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        background: rgba(139, 92, 246, 0.1);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        color: #b0b8d4;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.9rem;
+        font-weight: 500;
+        min-width: 40px;
+        text-align: center;
+    }
+
+    .page-link:hover:not(:disabled) {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: #8b5cf6;
+        color: #8b5cf6;
+    }
+
+    .page-item.active .page-link {
+        background: #8b5cf6;
+        border-color: #8b5cf6;
+        color: #ffffff;
+    }
+
+    .page-link:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .pagination-options {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .pagination-options label {
+        color: #b0b8d4;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    .pagination-options .form-select {
+        background: rgba(139, 92, 246, 0.1);
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        color: #b0b8d4;
+        padding: 0.4rem 0.6rem;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .pagination-options .form-select:hover {
+        background: rgba(139, 92, 246, 0.2);
+        border-color: #8b5cf6;
+    }
+
+    .pagination-options .form-select:focus {
+        outline: none;
+        background: rgba(139, 92, 246, 0.2);
+        border-color: #8b5cf6;
+        box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.1);
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int CurrentPage { get; set; } = 1;
+
+    [Parameter]
+    public int PageSize { get; set; } = 10;
+
+    [Parameter]
+    public int TotalItems { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnPageChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnPageSizeChanged { get; set; }
+
+    public int TotalPages => (int)Math.Ceiling((double)TotalItems / PageSize);
+
+    private async Task HandlePageChange(int page)
+    {
+        if (page >= 1 && page <= TotalPages)
+        {
+            await OnPageChanged.InvokeAsync(page);
+        }
+    }
+
+    private async Task HandlePageSizeChange(int size)
+    {
+        if (size > 0)
+        {
+            await OnPageSizeChanged.InvokeAsync(size);
+        }
+    }
+}

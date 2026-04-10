@@ -1,0 +1,594 @@
+@page "/employee/timeclock"
+@layout Shared.EmployeeLayout
+@using ASD.Models
+@using ASD.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject ASD.Services.EmployeeService EmployeeService
+@inject ASD.Services.AttendanceService AttendanceService
+@inject IAuthenticationService AuthenticationService
+
+<PageTitle>Time Clock - EMIS</PageTitle>
+
+<style>
+    :root {
+        --dark-bg: #1a1f2e;
+        --darker-bg: #0f1419;
+        --card-bg: #252d3d;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a9c9;
+        --accent-purple: #7c3aed;
+        --success: #10b981;
+        --danger: #ef4444;
+    }
+
+    .timeclock-container {
+        background: linear-gradient(135deg, var(--darker-bg) 0%, var(--dark-bg) 100%);
+        min-height: 100vh;
+        padding: 2rem;
+    }
+
+    .timeclock-card {
+        background: linear-gradient(135deg, rgba(37, 45, 61, 0.8) 0%, rgba(25, 32, 45, 0.6) 100%);
+        border-radius: 16px;
+        padding: 3rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+        backdrop-filter: blur(10px);
+        max-width: 600px;
+        margin: 0 auto;
+        text-align: center;
+    }
+
+    .timeclock-header {
+        margin-bottom: 2rem;
+    }
+
+    .timeclock-header h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 0.5rem 0;
+    }
+
+    .timeclock-header p {
+        color: var(--text-secondary);
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .employee-info {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .employee-name {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .employee-id {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        margin: 0.5rem 0 0 0;
+    }
+
+    .clock-display {
+        font-size: 4rem;
+        font-weight: 700;
+        color: #7c3aed;
+        font-family: 'Courier New', monospace;
+        margin: 2rem 0;
+        letter-spacing: 0.1em;
+    }
+
+    .date-display {
+        font-size: 1.2rem;
+        color: var(--text-secondary);
+        margin-bottom: 2rem;
+    }
+
+    .status-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .status-box {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .status-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+    }
+
+    .status-time {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        font-family: 'Courier New', monospace;
+    }
+
+    .status-time.empty {
+        color: var(--text-secondary);
+        opacity: 0.5;
+    }
+
+    .clock-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .clock-btn {
+        padding: 1rem;
+        border: none;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .clock-btn-in {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+    }
+
+    .clock-btn-in:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+    }
+
+    .clock-btn-out {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: white;
+    }
+
+    .clock-btn-out:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(239, 68, 68, 0.4);
+    }
+
+    .clock-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .alert {
+        padding: 1rem;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        border: 1px solid;
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        border-color: rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+    }
+
+    .alert-error {
+        background: rgba(239, 68, 68, 0.1);
+        border-color: rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+    }
+
+    .alert-info {
+        background: rgba(59, 130, 246, 0.1);
+        border-color: rgba(59, 130, 246, 0.3);
+        color: #93c5fd;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+    }
+
+    .spinner {
+        border: 4px solid rgba(124, 58, 237, 0.1);
+        border-top: 4px solid var(--accent-purple);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+    }
+
+    @@keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .history-section {
+        margin-top: 3rem;
+        padding-top: 2rem;
+        border-top: 1px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .history-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 1.5rem;
+    }
+
+    .history-item {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-left: 3px solid var(--accent-purple);
+    }
+
+    .history-date {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .history-times {
+        color: var(--text-primary);
+        font-weight: 600;
+        font-family: 'Courier New', monospace;
+    }
+
+    .history-status {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .history-status.present {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+    }
+
+    .history-status.late {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fcd34d;
+    }
+</style>
+
+<div class="timeclock-container">
+    @if (isLoading)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 1rem; color: var(--text-secondary);">Loading time clock...</p>
+        </div>
+    }
+    else
+    {
+        <div class="timeclock-card">
+            <!-- Header -->
+            <div class="timeclock-header">
+                <h1>⏱️ Time Clock</h1>
+                <p>Clock in and out for your shift</p>
+            </div>
+
+            <!-- Employee Info -->
+            <div class="employee-info">
+                <p class="employee-name">@currentEmployeeName</p>
+                <p class="employee-id">Employee ID: @currentEmployeeId</p>
+            </div>
+
+            <!-- Messages -->
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle"></i> @successMessage
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-error">
+                    <i class="fas fa-exclamation-circle"></i> @errorMessage
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(infoMessage))
+            {
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> @infoMessage
+                </div>
+            }
+
+            <!-- Current Time Display -->
+            <div class="clock-display">@currentTime</div>
+            <div class="date-display">@currentDate</div>
+
+            <!-- Status Section -->
+            <div class="status-section">
+                <div class="status-box">
+                    <div class="status-label">Time In</div>
+                    <div class="status-time @(string.IsNullOrEmpty(todayTimeIn) ? "empty" : "")">
+                        @(string.IsNullOrEmpty(todayTimeIn) ? "--:--" : todayTimeIn)
+                    </div>
+                </div>
+                <div class="status-box">
+                    <div class="status-label">Time Out</div>
+                    <div class="status-time @(string.IsNullOrEmpty(todayTimeOut) ? "empty" : "")">
+                        @(string.IsNullOrEmpty(todayTimeOut) ? "--:--" : todayTimeOut)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clock Buttons -->
+            <div class="clock-buttons">
+                <button class="clock-btn clock-btn-in" @onclick="ClockIn" disabled="@(isClocking || !string.IsNullOrEmpty(todayTimeIn))">
+                    @if (isClocking)
+                    {
+                        <span class="loading-spinner"></span> <span>Clocking In...</span>
+                    }
+                    else
+                    {
+                        <span><i class="fas fa-sign-in-alt"></i> Clock In</span>
+                    }
+                </button>
+                <button class="clock-btn clock-btn-out" @onclick="ClockOut" disabled="@(isClocking || string.IsNullOrEmpty(todayTimeIn) || !string.IsNullOrEmpty(todayTimeOut))">
+                    @if (isClocking)
+                    {
+                        <span class="loading-spinner"></span> <span>Clocking Out...</span>
+                    }
+                    else
+                    {
+                        <span><i class="fas fa-sign-out-alt"></i> Clock Out</span>
+                    }
+                </button>
+            </div>
+
+            <!-- Today's Status -->
+            @if (!string.IsNullOrEmpty(todayStatus))
+            {
+                <div class="alert alert-info">
+                    <strong>Today's Status:</strong> @todayStatus
+                </div>
+            }
+
+            <!-- Recent History -->
+            @if (recentRecords?.Any() ?? false)
+            {
+                <div class="history-section">
+                    <h3 class="history-title">Recent Clock Records</h3>
+                    @foreach (var record in recentRecords.Take(5))
+                    {
+                        <div class="history-item">
+                            <div>
+                                <div class="history-date">@record.AttendanceDate?.ToString("ddd, MMM dd, yyyy")</div>
+                                <div class="history-times">
+                                    @(record.TimeIn ?? "--:--") - @(record.TimeOut ?? "--:--")
+                                </div>
+                            </div>
+                            <span class="history-status @(record.Status?.ToLower() ?? "")">
+                                @record.Status
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool isLoading = true;
+    private bool isClocking = false;
+    private string currentTime = "00:00:00";
+    private string currentDate = "";
+    private string currentEmployeeName = "";
+    private string currentEmployeeId = "";
+    private string todayTimeIn = "";
+    private string todayTimeOut = "";
+    private string todayStatus = "";
+    private string successMessage = "";
+    private string errorMessage = "";
+    private string infoMessage = "";
+    private List<AttendanceRecord> recentRecords = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Console.WriteLine("[TIMECLOCK] OnInitializedAsync - Loading time clock");
+        await LoadTimeClockData();
+        
+        // Update time every second
+        _ = UpdateClockDisplay();
+    }
+
+    private async Task LoadTimeClockData()
+    {
+        isLoading = true;
+        try
+        {
+            // Get current user email
+            var userEmail = await AuthenticationService.GetCurrentUserEmailAsync();
+            Console.WriteLine($"[TIMECLOCK] Current user email: {userEmail}");
+
+            if (string.IsNullOrEmpty(userEmail))
+            {
+                errorMessage = "Unable to identify current user";
+                return;
+            }
+
+            // Get employee data
+            var employees = await EmployeeService.GetAllEmployeesAsync();
+            var currentEmployee = employees.FirstOrDefault(e => e.Email == userEmail);
+
+            if (currentEmployee == null)
+            {
+                errorMessage = "No employee record found for your account";
+                Console.WriteLine($"[TIMECLOCK] ERROR: No employee found with email {userEmail}");
+                return;
+            }
+
+            currentEmployeeId = currentEmployee.EmployeeId;
+            currentEmployeeName = currentEmployee.FullName;
+            Console.WriteLine($"[TIMECLOCK] Current employee: {currentEmployeeId} - {currentEmployeeName}");
+
+            // Load attendance records
+            var attendanceRecords = await AttendanceService.GetAttendanceByEmployeeAsync(currentEmployeeId);
+            recentRecords = attendanceRecords.OrderByDescending(a => a.AttendanceDate).ToList();
+            Console.WriteLine($"[TIMECLOCK] Loaded {recentRecords.Count} attendance records");
+
+            // Get today's record
+            var todayRecord = recentRecords.FirstOrDefault(a => a.AttendanceDate.HasValue && a.AttendanceDate.Value.Date == DateTime.Today.Date);
+            
+            if (todayRecord != null)
+            {
+                todayTimeIn = todayRecord.TimeIn ?? "";
+                todayTimeOut = todayRecord.TimeOut ?? "";
+                todayStatus = todayRecord.Status ?? "";
+                
+                if (!string.IsNullOrEmpty(todayTimeIn) && !string.IsNullOrEmpty(todayTimeOut))
+                {
+                    infoMessage = "You have already clocked in and out today.";
+                }
+                else if (!string.IsNullOrEmpty(todayTimeIn))
+                {
+                    infoMessage = "You are currently clocked in. Click 'Clock Out' to end your shift.";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[TIMECLOCK] Error loading time clock data: {ex.Message}");
+            errorMessage = $"Error loading data: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task UpdateClockDisplay()
+    {
+        while (true)
+        {
+            currentTime = DateTime.Now.ToString("hh:mm:ss tt");
+            currentDate = DateTime.Now.ToString("dddd, MMMM dd, yyyy");
+            StateHasChanged();
+            await Task.Delay(1000);
+        }
+    }
+
+    private async Task ClockIn()
+    {
+        errorMessage = "";
+        successMessage = "";
+        isClocking = true;
+
+        try
+        {
+            Console.WriteLine($"[TIMECLOCK] Clock In - Employee: {currentEmployeeId}");
+            
+            var timeIn = DateTime.Now.ToString("hh:mm tt");
+            
+            // Create or update today's attendance record
+            var todayRecord = recentRecords.FirstOrDefault(a => a.AttendanceDate.HasValue && a.AttendanceDate.Value.Date == DateTime.Today.Date);
+            
+            if (todayRecord == null)
+            {
+                // Create new record
+                var newRecord = new AttendanceRecord
+                {
+                    EmployeeId = currentEmployeeId,
+                    AttendanceDate = DateTime.Today,
+                    TimeIn = timeIn,
+                    Status = "Present",
+                    IsLate = false,
+                    CreatedDate = DateTime.Now
+                };
+
+                await AttendanceService.CreateAttendanceAsync(newRecord);
+                Console.WriteLine($"[TIMECLOCK] New attendance record created with Time In: {timeIn}");
+            }
+            else
+            {
+                // Update existing record
+                todayRecord.TimeIn = timeIn;
+                todayRecord.Status = "Present";
+                await AttendanceService.UpdateAttendanceAsync(todayRecord);
+                Console.WriteLine($"[TIMECLOCK] Attendance record updated with Time In: {timeIn}");
+            }
+
+            todayTimeIn = timeIn;
+            successMessage = $"✓ Clocked in at {timeIn}";
+            infoMessage = "You are now clocked in. Click 'Clock Out' to end your shift.";
+            
+            // Reload data
+            await Task.Delay(1000);
+            await LoadTimeClockData();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[TIMECLOCK] Error clocking in: {ex.Message}");
+            errorMessage = $"Error clocking in: {ex.Message}";
+        }
+        finally
+        {
+            isClocking = false;
+        }
+    }
+
+    private async Task ClockOut()
+    {
+        errorMessage = "";
+        successMessage = "";
+        isClocking = true;
+
+        try
+        {
+            Console.WriteLine($"[TIMECLOCK] Clock Out - Employee: {currentEmployeeId}");
+            
+            var timeOut = DateTime.Now.ToString("hh:mm tt");
+            
+            // Update today's attendance record
+            var todayRecord = recentRecords.FirstOrDefault(a => a.AttendanceDate.HasValue && a.AttendanceDate.Value.Date == DateTime.Today.Date);
+            
+            if (todayRecord != null)
+            {
+                todayRecord.TimeOut = timeOut;
+                await AttendanceService.UpdateAttendanceAsync(todayRecord);
+                Console.WriteLine($"[TIMECLOCK] Attendance record updated with Time Out: {timeOut}");
+            }
+
+            todayTimeOut = timeOut;
+            successMessage = $"✓ Clocked out at {timeOut}";
+            infoMessage = "Your shift has ended. Have a great day!";
+            
+            // Reload data
+            await Task.Delay(1000);
+            await LoadTimeClockData();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[TIMECLOCK] Error clocking out: {ex.Message}");
+            errorMessage = $"Error clocking out: {ex.Message}";
+        }
+        finally
+        {
+            isClocking = false;
+        }
+    }
+}

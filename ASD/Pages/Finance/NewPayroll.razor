@@ -1,0 +1,434 @@
+@page "/finance/payroll/new"
+@layout Shared.MainLayout
+@inject NavigationManager NavigationManager
+@inject ASD.Services.EmployeeService EmployeeService
+@inject ASD.Services.PayrollService PayrollService
+@inject ASD.Services.SyncService SyncService
+@using ASD.Models
+
+<PageTitle>New Payroll</PageTitle>
+
+<div class="page-header">
+    <h1>Create New Payroll</h1>
+    <p class="text-muted">Generate payroll for employees</p>
+</div>
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @successMessage
+        <button type="button" class="btn-close" @onclick="@(() => successMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @errorMessage
+        <button type="button" class="btn-close" @onclick="@(() => errorMessage = "")" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Payroll Details</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Select Employee</label>
+                    <select class="form-select" @onchange="@((ChangeEventArgs e) => OnEmployeeSelected(e.Value?.ToString() ?? string.Empty))">
+                        <option value="">-- Choose Employee --</option>
+                        @foreach (var emp in employees)
+                        {
+                            <option value="@emp.EmployeeId">@emp.FirstName @emp.LastName (@emp.EmployeeId)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Payroll Period</label>
+                    <input type="month" class="form-control" value="@payrollPeriodString" @onchange="@((ChangeEventArgs e) => payrollPeriodString = e.Value?.ToString() ?? DateTime.Now.ToString("yyyy-MM"))">
+                </div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(selectedEmployeeId) && selectedEmployee != null)
+        {
+            <div class="alert alert-info">
+                <strong>Employee Info:</strong> @selectedEmployee.FirstName @selectedEmployee.LastName | 
+                <strong>Position:</strong> @selectedEmployee.Position | 
+                <strong>Department:</strong> @selectedEmployee.Department
+            </div>
+        }
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Basic Salary</label>
+                    <input type="number" class="form-control" @bind="basicSalary" placeholder="0.00" step="0.01">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Allowances</label>
+                    <input type="number" class="form-control" @bind="allowances" placeholder="0.00" step="0.01">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <div class="mb-3">
+                    <label class="form-label"><strong>Philippine BIR Deductions</strong></label>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label">SSS (3%)</label>
+                            <input type="number" class="form-control" @bind="sssDeduction" placeholder="0.00" step="0.01" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">PhilHealth (2.75%)</label>
+                            <input type="number" class="form-control" @bind="philhealthDeduction" placeholder="0.00" step="0.01" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Pag-IBIG (1%)</label>
+                            <input type="number" class="form-control" @bind="pagibigDeduction" placeholder="0.00" step="0.01" readonly>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Additional Deductions</label>
+                    <input type="number" class="form-control" @bind="additionalDeductions" placeholder="0.00" step="0.01">
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Income Tax</label>
+                    <input type="number" class="form-control" @bind="tax" placeholder="0.00" step="0.01">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Status</label>
+                    <select class="form-select" @bind="status">
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Paid">Paid</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label class="form-label">Net Salary</label>
+                    <input type="text" class="form-control" value="₱@(basicSalary + allowances - (sssDeduction + philhealthDeduction + pagibigDeduction + additionalDeductions) - tax)" disabled>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Remarks</label>
+            <textarea class="form-control" @bind="remarks" rows="3" placeholder="Additional remarks..."></textarea>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" @onclick="SavePayroll">
+                <i class="fas fa-save me-2"></i> Save Payroll
+            </button>
+            <button class="btn btn-success" @onclick="GeneratePayrollForAllEmployees" title="Generate payroll for all active employees">
+                <i class="fas fa-users me-2"></i> Generate for All Employees
+            </button>
+            <button class="btn btn-secondary" @onclick="@(() => NavigationManager.NavigateTo("/finance/payroll"))">
+                <i class="fas fa-arrow-left me-2"></i> Back
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Employee> employees = new();
+    private Employee? selectedEmployee = null;
+    private string selectedEmployeeId = "";
+    private string payrollPeriodString = "";
+    private decimal basicSalary = 0;
+    private decimal allowances = 0;
+    private decimal sssDeduction = 0;        // 3% of basic salary
+    private decimal philhealthDeduction = 0; // 2.75% of basic salary
+    private decimal pagibigDeduction = 0;    // 1% of basic salary
+    private decimal additionalDeductions = 0;
+    private decimal tax = 0;
+    private string status = "Pending";
+    private string remarks = "";
+    private string successMessage = "";
+    private string errorMessage = "";
+
+    // Philippine BIR Deduction Rates
+    private const decimal SSS_RATE = 0.03m;        // 3%
+    private const decimal PHILHEALTH_RATE = 0.0275m; // 2.75%
+    private const decimal PAGIBIG_RATE = 0.01m;    // 1%
+
+    // Automation settings
+    private const decimal DEFAULT_ALLOWANCES_PERCENTAGE = 0.10m; // 10% of basic salary
+    private const decimal DEFAULT_TAX_PERCENTAGE = 0.12m; // 12% of gross salary
+
+    protected override Task OnInitializedAsync()
+    {
+        payrollPeriodString = DateTime.Now.ToString("yyyy-MM");
+        return LoadEmployees();
+    }
+
+    private async Task LoadEmployees()
+    {
+        try
+        {
+            employees = await EmployeeService.GetAllEmployeesAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error loading employees: {ex.Message}";
+        }
+    }
+
+    private void OnEmployeeSelected(string employeeId)
+    {
+        selectedEmployeeId = employeeId;
+        selectedEmployee = employees.FirstOrDefault(e => e.EmployeeId == employeeId);
+        
+        if (selectedEmployee != null)
+        {
+            Console.WriteLine($"[NEW_PAYROLL] Employee selected: {selectedEmployee.FirstName} {selectedEmployee.LastName}");
+            // Auto-populate salary based on position (can be customized)
+            AutoPopulateSalary();
+        }
+    }
+
+    private void AutoPopulateSalary()
+    {
+        // Auto-populate basic salary based on position
+        basicSalary = GetBasicSalaryByPosition(selectedEmployee?.Position ?? "");
+        
+        // Auto-calculate allowances (10% of basic salary)
+        allowances = basicSalary * DEFAULT_ALLOWANCES_PERCENTAGE;
+        
+        // Auto-calculate Philippine BIR deductions
+        sssDeduction = basicSalary * SSS_RATE;
+        philhealthDeduction = basicSalary * PHILHEALTH_RATE;
+        pagibigDeduction = basicSalary * PAGIBIG_RATE;
+        additionalDeductions = 0;
+        
+        // Auto-calculate tax (12% of gross salary)
+        decimal grossSalary = basicSalary + allowances;
+        tax = grossSalary * DEFAULT_TAX_PERCENTAGE;
+        
+        Console.WriteLine($"[NEW_PAYROLL] Auto-populated salary - Basic: {basicSalary}, Allowances: {allowances}, SSS: {sssDeduction}, PhilHealth: {philhealthDeduction}, Pag-IBIG: {pagibigDeduction}, Tax: {tax}");
+    }
+
+    private decimal GetBasicSalaryByPosition(string position)
+    {
+        // Salary mapping by position (can be customized or fetched from database)
+        return position?.ToLower() switch
+        {
+            "senior developer" => 50000,
+            "developer" => 40000,
+            "junior developer" => 30000,
+            "hr specialist" => 35000,
+            "finance manager" => 45000,
+            "analyst" => 38000,
+            "manager" => 55000,
+            "director" => 70000,
+            "ceo" => 100000,
+            _ => 25000 // Default salary
+        };
+    }
+
+    private async Task SavePayroll()
+    {
+        if (string.IsNullOrEmpty(selectedEmployeeId))
+        {
+            errorMessage = "Please select an employee";
+            return;
+        }
+
+        if (basicSalary <= 0)
+        {
+            errorMessage = "Basic salary must be greater than 0";
+            return;
+        }
+
+        try
+        {
+            Console.WriteLine($"[NEW_PAYROLL] Saving payroll for employee: {selectedEmployeeId}");
+            
+            // Get employee name
+            var employee = employees.FirstOrDefault(e => e.EmployeeId == selectedEmployeeId);
+            if (employee == null)
+            {
+                errorMessage = "Selected employee not found";
+                return;
+            }
+
+            // Calculate total deductions
+            decimal totalDeductions = sssDeduction + philhealthDeduction + pagibigDeduction + additionalDeductions;
+            
+            // Create payroll record
+            var payroll = new ASD.Models.Payroll
+            {
+                EmployeeId = selectedEmployeeId,
+                EmployeeName = $"{employee.FirstName} {employee.LastName}",
+                PayrollPeriod = payrollPeriodString,
+                BasicSalary = basicSalary,
+                Allowances = allowances,
+                Deductions = totalDeductions,
+                Tax = tax,
+                NetSalary = basicSalary + allowances - totalDeductions - tax,
+                Status = status,
+                Remarks = remarks,
+                CreatedDate = DateTime.Now
+            };
+
+            // Save to database
+            var result = await PayrollService.CreatePayrollAsync(payroll);
+
+            if (result == null)
+            {
+                errorMessage = $"Payroll for {selectedEmployeeId} already exists for {payrollPeriodString}";
+                return;
+            }
+
+            successMessage = $"Payroll for {payrollPeriodString} saved successfully! Net Salary: ₱{result.NetSalary:F2}";
+            
+            // Notify sync service
+            SyncService.NotifyEmployeesUpdated();
+            
+            // Reset form
+            selectedEmployeeId = "";
+            selectedEmployee = null;
+            basicSalary = 0;
+            allowances = 0;
+            sssDeduction = 0;
+            philhealthDeduction = 0;
+            pagibigDeduction = 0;
+            additionalDeductions = 0;
+            tax = 0;
+            status = "Pending";
+            remarks = "";
+
+            // Redirect after 2 seconds
+            await Task.Delay(2000);
+            NavigationManager.NavigateTo("/finance/payroll");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error saving payroll: {ex.Message}";
+            Console.WriteLine($"[NEW_PAYROLL] Error: {ex}");
+        }
+    }
+
+    private async Task GeneratePayrollForAllEmployees()
+    {
+        if (string.IsNullOrEmpty(payrollPeriodString))
+        {
+            errorMessage = "Please select a payroll period";
+            return;
+        }
+
+        try
+        {
+            Console.WriteLine($"[NEW_PAYROLL] Starting bulk payroll generation for period: {payrollPeriodString}");
+            
+            int successCount = 0;
+            int skipCount = 0;
+            var failedEmployees = new List<string>();
+
+            // Get all active employees
+            var activeEmployees = employees.Where(e => e.IsActive).ToList();
+
+            if (activeEmployees.Count == 0)
+            {
+                errorMessage = "No active employees found";
+                return;
+            }
+
+            // Generate payroll for each employee
+            foreach (var employee in activeEmployees)
+            {
+                try
+                {
+                    // Auto-calculate salary for this employee
+                    decimal empBasicSalary = GetBasicSalaryByPosition(employee.Position ?? "");
+                    decimal empAllowances = empBasicSalary * DEFAULT_ALLOWANCES_PERCENTAGE;
+                    decimal empSSS = empBasicSalary * SSS_RATE;
+                    decimal empPhilHealth = empBasicSalary * PHILHEALTH_RATE;
+                    decimal empPagIBIG = empBasicSalary * PAGIBIG_RATE;
+                    decimal empTotalDeductions = empSSS + empPhilHealth + empPagIBIG;
+                    decimal empGrossSalary = empBasicSalary + empAllowances;
+                    decimal empTax = empGrossSalary * DEFAULT_TAX_PERCENTAGE;
+
+                    var payroll = new ASD.Models.Payroll
+                    {
+                        EmployeeId = employee.EmployeeId,
+                        EmployeeName = $"{employee.FirstName} {employee.LastName}",
+                        PayrollPeriod = payrollPeriodString,
+                        BasicSalary = empBasicSalary,
+                        Allowances = empAllowances,
+                        Deductions = empTotalDeductions,
+                        Tax = empTax,
+                        NetSalary = empBasicSalary + empAllowances - empTotalDeductions - empTax,
+                        Status = "Pending",
+                        Remarks = "Auto-generated payroll (SSS: 3%, PhilHealth: 2.75%, Pag-IBIG: 1%)",
+                        CreatedDate = DateTime.Now
+                    };
+
+                    var result = await PayrollService.CreatePayrollAsync(payroll);
+                    
+                    if (result != null)
+                    {
+                        successCount++;
+                        Console.WriteLine($"[NEW_PAYROLL] ✓ Payroll created for {employee.EmployeeId}");
+                    }
+                    else
+                    {
+                        skipCount++;
+                        Console.WriteLine($"[NEW_PAYROLL] ⊘ Payroll already exists for {employee.EmployeeId}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failedEmployees.Add($"{employee.FirstName} {employee.LastName} ({employee.EmployeeId})");
+                    Console.WriteLine($"[NEW_PAYROLL] ✗ Error creating payroll for {employee.EmployeeId}: {ex.Message}");
+                }
+            }
+
+            // Build success message
+            string message = $"✅ Bulk payroll generation completed! Created: {successCount}, Skipped: {skipCount}";
+            if (failedEmployees.Count > 0)
+            {
+                message += $", Failed: {failedEmployees.Count} ({string.Join(", ", failedEmployees)})";
+            }
+
+            successMessage = message;
+            Console.WriteLine($"[NEW_PAYROLL] Bulk generation complete - Success: {successCount}, Skip: {skipCount}, Failed: {failedEmployees.Count}");
+            
+            // Notify sync service
+            SyncService.NotifyEmployeesUpdated();
+            
+            // Redirect after 3 seconds
+            await Task.Delay(3000);
+            NavigationManager.NavigateTo("/finance/payroll");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error generating payroll: {ex.Message}";
+            Console.WriteLine($"[NEW_PAYROLL] Bulk generation error: {ex}");
+        }
+    }
+}

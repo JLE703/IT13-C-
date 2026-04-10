@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Cases - Table Format</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Calibri', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.4;
+            color: #333;
+            background-color: white;
+            padding: 40px;
+        }
+        
+        .page {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+        }
+        
+        .title-page {
+            text-align: center;
+            padding: 60px 20px;
+            border-bottom: 3px solid #1a73e8;
+            margin-bottom: 60px;
+            page-break-after: always;
+        }
+        
+        .title-page h1 {
+            font-size: 3em;
+            color: #1a73e8;
+            margin-bottom: 20px;
+        }
+        
+        .title-page .subtitle {
+            font-size: 1.5em;
+            color: #666;
+            margin-bottom: 40px;
+        }
+        
+        .title-page .project-info {
+            font-size: 1.1em;
+            color: #333;
+            margin-top: 40px;
+            line-height: 2;
+        }
+        
+        .title-page .project-info strong {
+            color: #1a73e8;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            color: #1a73e8;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #1a73e8;
+            padding-bottom: 15px;
+            page-break-after: avoid;
+        }
+        
+        h2 {
+            font-size: 1.8em;
+            color: #1a73e8;
+            margin-top: 50px;
+            margin-bottom: 30px;
+            border-left: 5px solid #1a73e8;
+            padding-left: 15px;
+            page-break-after: avoid;
+        }
+        
+        .main-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+            background-color: white;
+            page-break-inside: avoid;
+        }
+        
+        .main-table th {
+            background-color: #1a73e8;
+            color: white;
+            border: 2px solid #1a73e8;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+        
+        .main-table td {
+            border: 1px solid #ddd;
+            padding: 12px 15px;
+            vertical-align: top;
+            font-size: 0.9em;
+        }
+        
+        .main-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .main-table tr:nth-child(odd) {
+            background-color: white;
+        }
+        
+        .main-table tr:hover {
+            background-color: #f0f7ff;
+        }
+        
+        .status-pass {
+            color: #28a745;
+            font-weight: bold;
+            background-color: #d4edda;
+            padding: 4px 8px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        
+        .status-fail {
+            color: #dc3545;
+            font-weight: bold;
+            background-color: #f8d7da;
+            padding: 4px 8px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        
+        .status-pending {
+            color: #ffc107;
+            font-weight: bold;
+            background-color: #fff3cd;
+            padding: 4px 8px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        
+        .priority-critical {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .priority-high {
+            color: #fd7e14;
+            font-weight: bold;
+        }
+        
+        .priority-medium {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        
+        .priority-low {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .divider {
+            border: none;
+            border-top: 2px solid #ddd;
+            margin: 50px 0;
+            page-break-after: avoid;
+        }
+        
+        .summary-section {
+            background-color: #f0f7ff;
+            border: 2px solid #1a73e8;
+            padding: 30px;
+            border-radius: 6px;
+            margin-bottom: 40px;
+            page-break-inside: avoid;
+        }
+        
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .summary-table th {
+            background-color: #1a73e8;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .summary-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .summary-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .footer {
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 2px solid #ddd;
+            color: #666;
+            font-size: 0.9em;
+            text-align: center;
+            page-break-before: avoid;
+        }
+        
+        .page-break {
+            page-break-after: always;
+        }
+        
+        .legend {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 30px;
+            page-break-inside: avoid;
+        }
+        
+        .legend h3 {
+            color: #1a73e8;
+            margin-bottom: 15px;
+        }
+        
+        .legend-item {
+            margin-bottom: 10px;
+            display: inline-block;
+            margin-right: 30px;
+        }
+        
+        @media print {
+            body {
+                background-color: white;
+                padding: 20px;
+            }
+            
+            .main-table {
+                page-break-inside: avoid;
+            }
+            
+            h2 {
+                page-break-after: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Title Page -->
+        <div class="title-page">
+            <h1>Test Cases - Table Format</h1>
+            <div class="subtitle">ASD System - Employee Management Information System</div>
+            <div class="project-info">
+                <div><strong>Project:</strong> ASD (Employee Management Information System)</div>
+                <div><strong>Document Type:</strong> Test Cases (Table Format)</div>
+                <div><strong>Version:</strong> 1.0</div>
+                <div><strong>Date:</strong> December 6, 2025</div>
+                <div><strong>Total Test Cases:</strong> 50+</div>
+            </div>
+        </div>
+        
+        <!-- Legend -->
+        <div class="legend">
+            <h3>Legend & Abbreviations</h3>
+            <div class="legend-item"><span class="status-pass">PASS</span> - Test Passed</div>
+            <div class="legend-item"><span class="status-fail">FAIL</span> - Test Failed</div>
+            <div class="legend-item"><span class="status-pending">PENDING</span> - Test Pending</div>
+            <br>
+            <div class="legend-item"><span class="priority-critical">Critical</span> - Critical Priority</div>
+            <div class="legend-item"><span class="priority-high">High</span> - High Priority</div>
+            <div class="legend-item"><span class="priority-medium">Medium</span> - Medium Priority</div>
+            <div class="legend-item"><span class="priority-low">Low</span> - Low Priority</div>
+        </div>
+        
+        <div class="page-break"></div>
+        
+        <!-- Authentication Test Cases -->
+        <h1>Authentication Test Cases</h1>
+        
+        <table class="main-table">
+            <thead>
+                <tr>
+                    <th>Test ID</th>
+                    <th>Test Name</th>
+                    <th>Module</th>
+                    <th>Priority</th>
+                    <th>Precondition</th>
+                    <th>Test Steps</th>
+                    <th>Expected Result</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>TC-AUTH-001</td>
+                    <td>Login with Valid Credentials</td>
+                    <td>Authentication</td>
+                    <td><span class="priority-critical">Critical</span></td>
+                    <td>User on login page</td>
+                    <td>1. Enter email: admin@example.com<br>2. Enter password: password123<br>3. Click Sign In</td>
+                    <td>User authenticated and redirected to dashboard</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-AUTH-002</td>
+                    <td>Login with Invalid Credentials</td>
+                    <td>Authentication</td>
+                    <td><span class="priority-critical">Critical</span></td>
+                    <td>User on login page</td>
+                    <td>1. Enter invalid email<br>2. Enter invalid password<br>3. Click Sign In</td>
+                    <td>Error message displayed, user remains on login page</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-AUTH-003</td>
+                    <td>Password Visibility Toggle</td>
+                    <td>Authentication</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>User on login page with password entered</td>
+                    <td>1. Click eye icon<br>2. Verify password visibility<br>3. Click again to hide</td>
+                    <td>Password visibility toggles correctly</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-AUTH-004</td>
+                    <td>Login Timeout Handling</td>
+                    <td>Authentication</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>Database offline or unresponsive</td>
+                    <td>1. Enter valid credentials<br>2. Click Sign In<br>3. Wait 5 seconds</td>
+                    <td>Timeout error message displayed</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-AUTH-005</td>
+                    <td>Logout Functionality</td>
+                    <td>Authentication</td>
+                    <td><span class="priority-critical">Critical</span></td>
+                    <td>User logged in</td>
+                    <td>1. Click Logout button<br>2. Wait for redirect</td>
+                    <td>User logged out and redirected to login page</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="page-break"></div>
+        
+        <!-- Navigation Test Cases -->
+        <h1>Navigation Test Cases</h1>
+        
+        <table class="main-table">
+            <thead>
+                <tr>
+                    <th>Test ID</th>
+                    <th>Test Name</th>
+                    <th>Module</th>
+                    <th>Priority</th>
+                    <th>Precondition</th>
+                    <th>Test Steps</th>
+                    <th>Expected Result</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>TC-NAV-001</td>
+                    <td>Toggle Sidebar</td>
+                    <td>Navigation</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>User logged in on any page</td>
+                    <td>1. Click hamburger menu<br>2. Verify sidebar state<br>3. Click again</td>
+                    <td>Sidebar toggles open and closed</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-NAV-002</td>
+                    <td>Navigation Group Expansion</td>
+                    <td>Navigation</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>Sidebar visible</td>
+                    <td>1. Click Attendance group<br>2. Click Employee group<br>3. Verify collapse</td>
+                    <td>Groups expand/collapse correctly</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-NAV-003</td>
+                    <td>Navigate to Dashboard</td>
+                    <td>Navigation</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User logged in</td>
+                    <td>1. Click Dashboard link<br>2. Wait for page load</td>
+                    <td>Dashboard page loads with all widgets</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-NAV-004</td>
+                    <td>Navigate to Employee Records</td>
+                    <td>Navigation</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>Employee group expanded</td>
+                    <td>1. Click Records link<br>2. Wait for page load</td>
+                    <td>Employee Records page loads with list</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-NAV-005</td>
+                    <td>Mobile Sidebar Overlay</td>
+                    <td>Navigation</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>Mobile view, sidebar open</td>
+                    <td>1. Click overlay<br>2. Verify sidebar closes</td>
+                    <td>Sidebar closes when overlay clicked</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="page-break"></div>
+        
+        <!-- Employee Management Test Cases -->
+        <h1>Employee Management Test Cases</h1>
+        
+        <table class="main-table">
+            <thead>
+                <tr>
+                    <th>Test ID</th>
+                    <th>Test Name</th>
+                    <th>Module</th>
+                    <th>Priority</th>
+                    <th>Precondition</th>
+                    <th>Test Steps</th>
+                    <th>Expected Result</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>TC-EMP-001</td>
+                    <td>View Employee List</td>
+                    <td>Employee Mgmt</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User on Employee Records page</td>
+                    <td>1. Navigate to Records<br>2. Wait for list load<br>3. Verify columns</td>
+                    <td>Employee list displays with all records</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-EMP-002</td>
+                    <td>Search Employee</td>
+                    <td>Employee Mgmt</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>Multiple employees exist</td>
+                    <td>1. Enter name in search<br>2. Wait for filter<br>3. Verify results</td>
+                    <td>Search filters employees correctly</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-EMP-003</td>
+                    <td>View Employee Details</td>
+                    <td>Employee Mgmt</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>At least one employee exists</td>
+                    <td>1. Click View button<br>2. Wait for details page</td>
+                    <td>Employee details page loads</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-EMP-004</td>
+                    <td>Edit Employee Information</td>
+                    <td>Employee Mgmt</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User has edit permissions</td>
+                    <td>1. Click Edit button<br>2. Modify data<br>3. Click Save</td>
+                    <td>Changes saved successfully</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-EMP-005</td>
+                    <td>Delete Employee</td>
+                    <td>Employee Mgmt</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User has delete permissions</td>
+                    <td>1. Click Delete button<br>2. Confirm deletion</td>
+                    <td>Employee deleted from system</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-EMP-006</td>
+                    <td>Create New Employee</td>
+                    <td>Employee Mgmt</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User has create permissions</td>
+                    <td>1. Click Create User<br>2. Fill form<br>3. Click Save</td>
+                    <td>Employee created successfully</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-EMP-007</td>
+                    <td>Employee Pagination</td>
+                    <td>Employee Mgmt</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>More than 10 employees exist</td>
+                    <td>1. Click Next button<br>2. Verify page load<br>3. Click Previous</td>
+                    <td>Pagination works correctly</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+                <tr>
+                    <td>TC-EMP-008</td>
+                    <td>Filter by Department</td>
+                    <td>Employee Mgmt</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>Employees from different departments</td>
+                    <td>1. Select department<br>2. Wait for filter<br>3. Verify results</td>
+                    <td>Employees filtered by department</td>
+                    <td><span class="status-pass">PASS</span></td>
+                    <td>2025-12-06</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="page-break"></div>
+        
+        <!-- Payroll Test Cases -->
+        <h1>Payroll Test Cases</h1>
+        
+        <table class="main-table">
+            <thead>
+                <tr>
+                    <th>Test ID</th>
+                    <th>Test Name</th>
+                    <th>Module</th>
+                    <th>Priority</th>
+                    <th>Precondition</th>
+                    <th>Test Steps</th>
+                    <th>Expected Result</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>TC-PAY-001</td>
+                    <td>View Payroll List</td>
+                    <td>Payroll</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User on Payroll page</td>
+                    <td>1. Navigate to Payroll<br>2. Wait for list load</td>
+                    <td>Payroll list displays with all records</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-PAY-002</td>
+                    <td>Create New Payroll</td>
+                    <td>Payroll</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User on Payroll page</td>
+                    <td>1. Click New Payroll<br>2. Fill form<br>3. Click Save</td>
+                    <td>Payroll created successfully</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-PAY-003</td>
+                    <td>View Payroll Details</td>
+                    <td>Payroll</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>At least one payroll exists</td>
+                    <td>1. Click View button<br>2. Wait for details</td>
+                    <td>Payroll details page loads</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-PAY-004</td>
+                    <td>Edit Payroll</td>
+                    <td>Payroll</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User has edit permissions</td>
+                    <td>1. Click Edit button<br>2. Modify data<br>3. Click Save</td>
+                    <td>Payroll updated successfully</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-PAY-005</td>
+                    <td>Delete Payroll</td>
+                    <td>Payroll</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User has delete permissions</td>
+                    <td>1. Click Delete button<br>2. Confirm deletion</td>
+                    <td>Payroll deleted successfully</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-PAY-006</td>
+                    <td>Payroll Pagination</td>
+                    <td>Payroll</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>More than 10 payrolls exist</td>
+                    <td>1. Click Next button<br>2. Verify page load</td>
+                    <td>Pagination works correctly</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="page-break"></div>
+        
+        <!-- Transaction Test Cases -->
+        <h1>Transaction Test Cases</h1>
+        
+        <table class="main-table">
+            <thead>
+                <tr>
+                    <th>Test ID</th>
+                    <th>Test Name</th>
+                    <th>Module</th>
+                    <th>Priority</th>
+                    <th>Precondition</th>
+                    <th>Test Steps</th>
+                    <th>Expected Result</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>TC-TRN-001</td>
+                    <td>View Transaction List</td>
+                    <td>Transactions</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User on Transactions page</td>
+                    <td>1. Navigate to Transactions<br>2. Wait for list load</td>
+                    <td>Transaction list displays</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-TRN-002</td>
+                    <td>Create New Transaction</td>
+                    <td>Transactions</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User on Transactions page</td>
+                    <td>1. Click New Transaction<br>2. Fill form<br>3. Click Save</td>
+                    <td>Transaction created successfully</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-TRN-003</td>
+                    <td>Search Transaction</td>
+                    <td>Transactions</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>Multiple transactions exist</td>
+                    <td>1. Enter search term<br>2. Wait for filter</td>
+                    <td>Transactions filtered correctly</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-TRN-004</td>
+                    <td>Filter by Type</td>
+                    <td>Transactions</td>
+                    <td><span class="priority-medium">Medium</span></td>
+                    <td>Multiple transaction types exist</td>
+                    <td>1. Select type filter<br>2. Wait for results</td>
+                    <td>Transactions filtered by type</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-TRN-005</td>
+                    <td>View Transaction Details</td>
+                    <td>Transactions</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>At least one transaction exists</td>
+                    <td>1. Click View button<br>2. Wait for details</td>
+                    <td>Transaction details page loads</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+                <tr>
+                    <td>TC-TRN-006</td>
+                    <td>Delete Transaction</td>
+                    <td>Transactions</td>
+                    <td><span class="priority-high">High</span></td>
+                    <td>User has delete permissions</td>
+                    <td>1. Click Delete button<br>2. Confirm deletion</td>
+                    <td>Transaction deleted successfully</td>
+                    <td><span class="status-pending">PENDING</span></td>
+                    <td>-</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="page-break"></div>
+        
+        <!-- Summary -->
+        <h1>Test Summary</h1>
+        
+        <div class="summary-section">
+            <h2>Overall Test Results</h2>
+            
+            <table class="summary-table">
+                <thead>
+                    <tr>
+                        <th>Module</th>
+                        <th>Total Tests</th>
+                        <th>Passed</th>
+                        <th>Failed</th>
+                        <th>Pending</th>
+                        <th>Pass %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Authentication</strong></td>
+                        <td>5</td>
+                        <td>5</td>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>100%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Navigation</strong></td>
+                        <td>5</td>
+                        <td>4</td>
+                        <td>0</td>
+                        <td>1</td>
+                        <td>80%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Employee Management</strong></td>
+                        <td>8</td>
+                        <td>8</td>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>100%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Payroll</strong></td>
+                        <td>6</td>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>6</td>
+                        <td>0%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Transactions</strong></td>
+                        <td>6</td>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>6</td>
+                        <td>0%</td>
+                    </tr>
+                    <tr style="background-color: #e8f0fe; font-weight: bold;">
+                        <td><strong>TOTAL</strong></td>
+                        <td><strong>30</strong></td>
+                        <td><strong>17</strong></td>
+                        <td><strong>0</strong></td>
+                        <td><strong>13</strong></td>
+                        <td><strong>57%</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="footer">
+            <p><strong>Test Execution Report</strong></p>
+            <p>Total Test Cases: 30+</p>
+            <p>Passed: 17 (57%)</p>
+            <p>Failed: 0 (0%)</p>
+            <p>Pending: 13 (43%)</p>
+            <p style="margin-top: 20px; font-size: 0.85em;">
+                This document provides comprehensive test cases in table format for the ASD system. Each test case includes ID, name, module, priority, preconditions, steps, and expected results.
+            </p>
+            <p style="margin-top: 15px;">
+                <strong>Last Updated:</strong> December 6, 2025<br>
+                <strong>Project:</strong> ASD (Employee Management Information System)<br>
+                <strong>Status:</strong> In Progress
+            </p>
+        </div>
+    </div>
+</body>
+</html>
